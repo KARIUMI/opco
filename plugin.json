@@ -1,0 +1,23 @@
+{
+  "id": "com.kariumi.opco",
+  "name": "力 - opco",
+  "main": "main.js",
+  "version": "0.8.0",
+  "readme": "readme.md",
+  "icon": "icon.png",
+  "files": [],
+  "minVersionCode": 290,
+  "license": "MIT",
+  "changelogs": "changelogs.md",
+  "keywords": [
+    "Opencode",
+    "terminal",
+    "termux"
+  ],
+  "price": 0,
+  "author": {
+    "name": "Kariumi",
+    "email": "",
+    "github": "KARIUMI"
+  }
+}

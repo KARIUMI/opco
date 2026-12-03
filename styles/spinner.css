@@ -1,0 +1,54 @@
+.opencode-spinner-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 18px;
+  background: radial-gradient(circle at center, #1e103c 0%, #0d0818 100%);
+  color: #e9d5ff;
+  padding: 20px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.opencode-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    linear-gradient(#c084fc 0 0) 50% 0/4px 11px no-repeat,
+    linear-gradient(rgba(192,132,252,.9) 0 0) 50% 100%/4px 11px no-repeat,
+    linear-gradient(rgba(192,132,252,.8) 0 0) 0 50%/11px 4px no-repeat,
+    linear-gradient(rgba(192,132,252,.7) 0 0) 100% 50%/11px 4px no-repeat;
+  position: relative;
+  animation: lpRadialSpin 1s steps(12) infinite;
+}
+
+.opencode-spinner::before,
+.opencode-spinner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0.65;
+  transform: rotate(30deg);
+}
+
+.opencode-spinner::after {
+  opacity: 0.35;
+  transform: rotate(60deg);
+}
+
+.opencode-spinner-text {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #f3e8ff;
+}
+
+@keyframes lpRadialSpin {
+  to { transform: rotate(360deg); }
+}

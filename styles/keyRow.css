@@ -1,0 +1,27 @@
+.lp-oc-keybar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #140a26;
+  border-top: 1px solid rgba(192, 132, 252, 0.3);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.lp-oc-key {
+  padding: 6px 10px;
+  background: #241242;
+  color: #f3e8ff;
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.lp-oc-key:active {
+  background: #7c3aed;
+}

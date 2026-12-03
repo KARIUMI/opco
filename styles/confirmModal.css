@@ -1,0 +1,28 @@
+.lp-oc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 5, 18, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10001;
+  padding: 16px;
+}
+
+.lp-oc-modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: #180d2c;
+  border: 1px solid #c084fc;
+  border-radius: 12px;
+  padding: 16px;
+  color: #f3e8ff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+}
+
+.lp-oc-modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #e9d5ff;
+}

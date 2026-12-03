@@ -1,0 +1,42 @@
+.opencode-error-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  gap: 12px;
+  background: #0d0818;
+  color: #f3e8ff;
+  box-sizing: border-box;
+}
+
+.opencode-error-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f87171;
+}
+
+.opencode-error-logs {
+  background: #160c28;
+  border: 1px solid rgba(192, 132, 252, 0.25);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+  max-height: 45vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: #d8b4fe;
+}
+
+.opencode-btn {
+  align-self: flex-start;
+  padding: 10px 20px;
+  border: 1px solid #c084fc;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7c3aed, #581c87);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
