@@ -29,8 +29,8 @@
       if (this.bgUuid && typeof Executor !== 'undefined' && Executor.BackgroundExecutor) {
         try { await Executor.BackgroundExecutor.stop(this.bgUuid); } catch {}
       }
-      try { await this.exec(`pkill -9 -f "opencode serve --port ${p}"`); } catch {}
-      try { await this.exec(`pkill -9 -f "opencode serve --hostname ${this.server.host} --port ${p}"`); } catch {}
+      try { await this.exec(`pkill -9 -f "[o]pencode serve.*--port ${p}" 2>/dev/null || true`); } catch {}
+      try { await this.exec(`for pid in $(ps -o pid,args 2>/dev/null | grep "[o]pencode serve" | grep -- "--port ${p}" | awk '{print $1}'); do [ "$pid" != "$$" ] && [ "$pid" != "$PPID" ] && kill -9 "$pid" 2>/dev/null; done`); } catch {}
       this.bgUuid = null;
     }
 

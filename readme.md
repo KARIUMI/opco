@@ -1,6 +1,6 @@
 # 力 - opco
 
-> **⚠️ Importante:** Para usar el modo **Termux (AXS)** es necesario tener **AXS** ejecutándose en Termux (`axs`), o bien puedes usar directamente el modo **Acode Terminal** integrado sin dependencias externas.
+> **⚠️ Importante:** Para usar el modo **Termux (AXS)** debes tener **AXS** activo en Termux (`axs`); si OpenCode aún no está instalado en Termux, el plugin lo instalará automáticamente al conectar. Si prefieres no usar Termux, puedes trabajar directamente en el modo **Acode Terminal** integrado sin dependencias externas.
 
 **力 - opco** es un plugin para **Acode** desarrollado por **Kariumi** que integra la interfaz web completa de **OpenCode** directamente dentro de tu editor en Android, permitiéndote alternar de forma limpia y automática entre la terminal interna de **Acode** y tu entorno nativo de **Termux**.
 
@@ -8,22 +8,47 @@
 
 ## Características Principales
 
-- **Integración nativa en Acode:** Acceso directo desde el botón lateral flotante **`力 - opco`** con interfaz oscura de borde a borde.
+- **Integración nativa en Acode:** Acceso directo desde el botón lateral flotante **`力`** con interfaz oscura de borde a borde.
 - **Doble entorno de ejecución:** Alterna al instante entre **Acode Terminal** y **Termux (AXS)** desde los ajustes del plugin sin procesos colgados.
+- **Autoinstalación automática:** Descarga e instala OpenCode automáticamente tanto en **Acode Terminal** como en **Termux (AXS)** si aún no está instalado.
 - **Terminal Web funcional en Termux:** Soporte completo para sesiones PTY en Termux sin errores de socket.
 - **Autodetección de AXS:** Detecta automáticamente el puerto activo de AXS en Termux y lo guarda en la configuración.
-- **Inicio directo sin login manual:** Autenticación automática contra el servidor local de OpenCode.
-- **Control total:** Reinicia, detiene o reinstala OpenCode directamente desde el menú superior del plugin.
+- **Inicio directo sin login manual:** Autenticación automática contra el servidor local de OpenCode (`127.0.0.1`).
 
 ---
 
-## Modos de Ejecución
+## Modos de Ejecución y Uso
 
 ### 1. Acode Terminal (Por defecto)
-Ejecuta OpenCode dentro del contenedor interno de Acode. Ideal para empezar a trabajar al instante sin abrir aplicaciones externas.
+- Ejecuta OpenCode dentro del entorno interno de Acode.
+- Ideal para empezar a trabajar al instante sin abrir aplicaciones externas.
 
 ### 2. Termux (AXS)
-Conecta con tu entorno real de Termux mediante **AXS** (`/execute-command`), dándote acceso directo a todos tus paquetes, repositorios Git y herramientas instaladas en Termux.
+- Conecta con tu entorno real de Termux mediante **AXS**, dándote acceso directo a todos tus paquetes, repositorios Git y proyectos del teléfono (`/sdcard/...` o `~`).
+- **Cómo activarlo:**
+  1. Abre **Termux** y ejecuta `axs` para iniciar el servidor local de AXS.
+  2. En **Acode**, entra a **Ajustes → Plugins → 力 - opco** (icono de engranaje) y cambia **Terminal / Entorno** a **`Termux (AXS)`**.
+  3. Pulsa el botón **`力`**: el plugin detectará el puerto de AXS automáticamente, instalará OpenCode si falta y abrirá la interfaz directa.
+
+### Menú de Control (`⋮`)
+Desde el botón de tres puntos en la barra superior del plugin puedes:
+- **Restart OpenCode:** Reinicia el servidor local activo sin perder tus sesiones.
+- **Stop OpenCode:** Detiene el servidor local del entorno activo y libera su puerto.
+- **Reinstall OpenCode:** Fuerza una reinstalación limpia de OpenCode en el entorno seleccionado.
+
+---
+
+## Instalación
+
+### Opción 1: Instalación Remota desde GitHub (Recomendada)
+1. Abre **Acode** y ve a **Ajustes → Plugins → `+` → `REMOTE`**.
+2. Pega el siguiente enlace:
+   `https://github.com/KARIUMI/opco/releases/download/v0.9.0/opco-v0.9.0.zip`
+3. Pulsa el botón lateral **`力`** para iniciar.
+
+### Opción 2: Instalación Local desde ZIP
+1. Descarga el archivo `.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
+2. En **Acode**, ve a **Ajustes → Plugins → `+` → `LOCAL`** y selecciona el archivo descargado.
 
 ---
 
@@ -32,10 +57,41 @@ Conecta con tu entorno real de Termux mediante **AXS** (`/execute-command`), dá
 Desde el icono de engranaje del plugin en **Ajustes → Plugins → 力 - opco** puedes ajustar:
 
 - **Terminal / Entorno:** Elige entre `Acode Terminal` o `Termux (AXS)`.
-- **Acode Port / Termux Port / AXS Port:** Puertos locales de conexión.
+- **Acode Port / Termux Port / AXS Port:** Puertos locales de conexión (`1` – `65535`).
 - **Iframe Scale (%):** Escala visual de la interfaz (`70%` – `150%`).
 - **Hide header in landscape:** Oculta la barra superior en modo horizontal para ganar espacio.
 
+---
+
+## Estructura del Proyecto
+
+```text
+力 - opco/
+├── main.js                      # Punto de entrada y ciclo de vida del plugin
+├── plugin.json                  # Manifiesto y metadatos para Acode
+├── icon.png                     # Icono oficial del plugin
+├── readme.md                    # Documentación principal
+├── changelogs.md                # Historial de versiones
+├── LICENSE                      # Licencia MIT
+├── modules/
+│   ├── acode/
+│   │   └── backend.js           # Gestión e instalación en Acode Terminal
+│   ├── termux/
+│   │   └── backend.js           # Conexión AXS, autodetección y PTY en Termux
+│   ├── config/
+│   │   └── index.js             # Configuración persistente y puertos
+│   ├── core/
+│   │   ├── http-probe.js        # Verificación HTTP y puertos locales
+│   │   └── server-manager.js    # Orquestador de servidores y autenticación
+│   └── ui/
+│       ├── index.js             # Interfaz oscura, spinner y visor web
+│       └── side-button.js       # Botón lateral flotante (力)
+└── styles/
+    ├── base.css                 # Variables y tema oscuro base
+    ├── headerBar.css            # Barra superior del contenedor
+    ├── iframe.css               # Estilos del visor embebido
+    └── tui.css                  # Estilos de controles y ajustes
+```
 
 ---
 

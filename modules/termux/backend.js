@@ -74,7 +74,7 @@
       if (!p) return false;
       const r = await this._httpRequest(`http://${this.server.host}:${p}/terminals`, 'GET', null, 1200);
       // AXS responds on /terminals; accept 200/405 as alive (method/impl dependent)
-      return r.status === 200 || r.status === 405 || (r.ok && r.status > 0);
+      return r.status === 200 || r.status === 405;
     }
 
     async discoverAxsPort(onProgress) {
@@ -129,9 +129,22 @@
       }
       if (onProgress) onProgress(`AXS detectado. Verificando OpenCode en Termux...`);
       // Best-effort check; don't hard fail if command endpoint behaves differently.
-      const check = await this.execCommand(axsPort, 'command -v opencode >/dev/null 2>&1 && echo OK || echo NO', 8000);
-      if (check.ok && /NO/.test(check.text || '')) {
-        throw new Error('OpenCode no está instalado en Termux.\nInstálalo en Termux y vuelve a intentar (ej: npm i -g @opencode/cli o tu método preferido).');
+      const check = await this.execCommand(axsPort, 'command -v opencode >/dev/null 2>&1 && echo __OC_OK__ || echo __OC_NO__', 8000);
+      if (!check.ok) {
+        throw new Error('No se pudo verificar el entorno en Termux mediante AXS.');
+      }
+      if (/__OC_NO__/.test(check.text || '')) {
+        if (onProgress) onProgress('Instalando OpenCode en Termux...');
+        const installCmd = [
+          'pkg update -y -o Dpkg::Options::="--force-confnew" >/dev/null 2>&1 || true',
+          '(pkg install -y opencode || (pkg install -y nodejs git && npm install -g --allow-scripts=@opencode/cli @opencode/cli) || (pkg install -y curl bash && curl -fsSL https://opencode.ai | bash)) 2>&1 | tail -n 8',
+          'command -v opencode >/dev/null 2>&1 && opencode --version && echo __INSTALLED_OK__ || echo __INSTALL_FAIL__'
+        ].join('; ');
+        const inst = await this.execCommand(axsPort, installCmd, 180000);
+        if (!inst.ok || !/__INSTALLED_OK__/.test(inst.text || '')) {
+          const detail = String(inst.text || '').replace(/__INSTALL_FAIL__/g, '').trim().slice(-240);
+          throw new Error(`No se pudo instalar OpenCode en Termux.\n${detail || 'Verifica tu conexión a internet e inténtalo de nuevo.'}`);
+        }
       }
       return true;
     }
@@ -141,9 +154,11 @@
       const p = Number(port) || this.server.getPort();
       const axsPort = await this.discoverAxsPort();
       if (!axsPort) return;
+      const pidFile = `$PREFIX/tmp/opencode_${p}.pid`;
       const cmd = [
-        `pkill -9 -f "opencode serve --hostname ${this.server.host} --port ${p}" || true`,
-        `pkill -9 -f "opencode serve --port ${p}" || true`
+        `if [ -f "${pidFile}" ]; then PID=$(cat "${pidFile}"); grep -qa "opencode" "/proc/$PID/cmdline" 2>/dev/null && kill -9 "$PID" 2>/dev/null || true; fi`,
+        `rm -f "${pidFile}"`,
+        `pkill -9 -f "[o]pencode serve.*--port ${p}" 2>/dev/null || true`
       ].join('; ');
       await this.execCommand(axsPort, cmd, 8000);
     }
@@ -164,7 +179,7 @@
       const launchCmd = [
         'mkdir -p "$HOME/.local/state/opencode/pty" "$PREFIX/tmp/opencode-pty" "$PREFIX/tmp"',
         `rm -f ${logFile}`,
-        `nohup env XDG_RUNTIME_DIR="$PREFIX/tmp" OPENCODE_PTY_SOCKET_DIR="$PREFIX/tmp/opencode-pty" TMPDIR="$PREFIX/tmp" OPENCODE_SERVER_PASSWORD='${safePassword}' opencode serve --hostname ${this.server.host} --port ${p} --cors https://localhost > ${logFile} 2>&1 < /dev/null & sleep 1`,
+        `nohup env XDG_RUNTIME_DIR="$PREFIX/tmp" OPENCODE_PTY_SOCKET_DIR="$PREFIX/tmp/opencode-pty" TMPDIR="$PREFIX/tmp" OPENCODE_SERVER_PASSWORD='${safePassword}' opencode serve --hostname ${this.server.host} --port ${p} --cors https://localhost > ${logFile} 2>&1 < /dev/null & echo $! > "$PREFIX/tmp/opencode_${p}.pid"; sleep 1`,
         `echo STARTED_ON_${p}`
       ].join('; ');
 
