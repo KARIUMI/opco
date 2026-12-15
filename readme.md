@@ -38,6 +38,15 @@ Desde el botón de tres puntos en la barra superior del plugin puedes:
 
 ---
 
+## 💡 Recomendaciones para un Arranque Rápido
+
+- **Sobre la descarga de OpenCode:** Si ya tienes `opencode` instalado previamente en **Acode Terminal** o en **Termux**, el plugin abrirá la interfaz en segundos. Si es una instalación limpia desde cero, el primer arranque descargará e instalará las dependencias automáticamente (mantén la app abierta durante unos minutos hasta que termine).
+- **Cómo levantar AXS en Termux sin fallos:**
+  1. Abre **Termux** y asegúrate de tener instalado el puente **AXS** (`axs`).
+  2. Ejecuta `axs` y deja la sesión abierta en segundo plano (sin cerrar Termux).
+  3. Evita ejecutar otros servidores ocupando el puerto `8767`; el plugin detectará el puerto activo automáticamente.
+  4. El plugin gestiona los sockets PTY en rutas cortas (`$PREFIX/tmp`), evitando errores de longitud en Android incluso dentro de entornos temporales aislados.
+
 ## Instalación
 
 ### Opción 1: Instalación Remota desde GitHub (Recomendada)
