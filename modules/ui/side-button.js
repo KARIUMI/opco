@@ -1,6 +1,86 @@
 (function () {
   window.LPOpenCode = window.LPOpenCode || {};
 
+  // Separación mínima entre botones laterales que comparten el mismo borde.
+  const SIDE_GAP = 6;
+  let restyle = null;
+  let watcher = null;
+
+  function sideButtons() {
+    return Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'))
+      .filter((el) => el !== document.body)
+      // Los contenedores de botones no son botones.
+      .filter((el) => !el.querySelector('.side-button'))
+      .filter((el) => el.getClientRects().length > 0);
+  }
+
+  function sharesEdge(a, b) {
+    const ra = a.getBoundingClientRect();
+    const rb = b.getBoundingClientRect();
+    const horizontalOverlap = ra.left < rb.right && rb.left < ra.right;
+    const sameSide = Math.abs(ra.right - rb.right) <= 2 || Math.abs(ra.left - rb.left) <= 2;
+    return horizontalOverlap || sameSide;
+  }
+
+  // Solo ajusta los márgenes de NUESTRO botón: nunca mueve ni reestiliza
+  // los botones de otros plugins ni cambia su orden configurado.
+  function separateFromNeighbors(btn) {
+    btn.style.marginTop = '';
+    btn.style.marginBottom = '';
+
+    const rect = btn.getBoundingClientRect();
+    if (!rect.height) return;
+
+    let marginTop = 0;
+    let marginBottom = 0;
+
+    sideButtons().forEach((other) => {
+      if (other === btn || btn.contains(other) || other.contains(btn)) return;
+      if (!sharesEdge(btn, other)) return;
+
+      const o = other.getBoundingClientRect();
+      if (o.bottom <= rect.top + 0.5) {
+        marginTop = Math.max(marginTop, SIDE_GAP - (rect.top - o.bottom));
+      } else if (o.top >= rect.bottom - 0.5) {
+        marginBottom = Math.max(marginBottom, SIDE_GAP - (o.top - rect.bottom));
+      }
+    });
+
+    if (marginTop > 0) btn.style.marginTop = `${Math.round(marginTop)}px`;
+    if (marginBottom > 0) btn.style.marginBottom = `${Math.round(marginBottom)}px`;
+  }
+
+  function isSideButtonNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const selector = '.side-button, [class*="side-button"]';
+    return node.matches?.(selector) || !!node.querySelector?.(selector);
+  }
+
+  // Recalcula cuando otro plugin añade o quita su botón lateral.
+  function ensureGapWatcher() {
+    if (watcher || typeof MutationObserver === 'undefined') return;
+    let queued = false;
+    const schedule = () => {
+      if (queued) return;
+      queued = true;
+      const raf = window.requestAnimationFrame || ((cb) => setTimeout(cb, 32));
+      raf(() => {
+        queued = false;
+        try { if (restyle) restyle(); } catch {}
+      });
+    };
+    watcher = new MutationObserver((records) => {
+      const touched = records.some((r) =>
+        Array.from(r.addedNodes).some(isSideButtonNode) ||
+        Array.from(r.removedNodes).some(isSideButtonNode)
+      );
+      if (touched) schedule();
+    });
+    watcher.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+  }
+
   function styleNativeSideButton(text) {
     const apply = () => {
       const candidates = Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'));
@@ -29,8 +109,13 @@
       btn.style.borderRight = 'none';
       btn.style.borderRadius = '10px 0 0 10px';
       btn.style.boxShadow = '-2px 0 10px rgba(192,132,252,0.85), inset 0 0 8px rgba(168,85,247,0.4)';
+
+      separateFromNeighbors(btn);
       return true;
     };
+
+    restyle = apply;
+    ensureGapWatcher();
 
     if (!apply()) {
       setTimeout(apply, 150);

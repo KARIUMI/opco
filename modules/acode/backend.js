@@ -18,7 +18,7 @@
         return true;
       } catch {
         if (onProgress) onProgress('Instalando Node.js, Git y OpenCode en Acode...');
-        await this.exec('apk add --no-cache nodejs npm git');
+        await this.exec('apk update && apk add --no-cache nodejs npm git');
         await this.exec('npm install -g --allow-scripts=@opencode/cli @opencode/cli');
         return true;
       }
@@ -57,3 +57,4 @@
 
   window.LPOpenCode.AcodeBackend = AcodeBackend;
 })();
+

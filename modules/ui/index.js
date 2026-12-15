@@ -35,7 +35,7 @@
       this.content = document.createElement('div');
       this.content.className = 'opencode-container';
       this.content.style.cssText = 'width:100%;height:100%;overflow:hidden;position:relative;';
-      this.page.body.style.cssText = 'padding:0;margin:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 45px);background:#0d0818;';
+      this.page.style.cssText = 'padding:0 !important;margin:0 !important;overflow:hidden;background:#0d0818;'; this.page.body.style.cssText = 'padding:0 !important;margin:0 !important;width:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 45px);background:#0d0818;';
       this.page.body.appendChild(this.content);
 
       this.sideBtn = window.LPOpenCode.createSideButton('力 - opco', () => this.openPage());
@@ -149,7 +149,7 @@
     showWebUI(url) {
       const scalePct = Number(this.config.get('scale')) || 100;
       const zoom = scalePct / 100;
-      this.page.body.style.cssText = "padding:0;margin:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 45px);";
+      this.page.style.cssText = "padding:0 !important;margin:0 !important;overflow:hidden;background:#0d0818;"; this.page.body.style.cssText = "padding:0 !important;margin:0 !important;width:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 45px);";
       this.content.style.cssText = "flex:1;width:100%;height:100%;overflow:hidden;position:relative;";
       this.clearContent();
 
@@ -169,3 +169,4 @@
 
   window.LPOpenCode.UIManager = UIManager;
 })();
+

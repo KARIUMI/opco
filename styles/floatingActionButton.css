@@ -11,6 +11,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Gap limpio frente a otros botones flotantes del mismo borde.
+     bottom/right siguen siendo la posición configurada. */
+  margin: var(--lp-oc-fab-gap, 6px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   z-index: 9000;
 }
