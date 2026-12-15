@@ -26,9 +26,9 @@
 ### 2. Termux (AXS)
 - Conecta con tu entorno real de Termux mediante **AXS**, dándote acceso directo a todos tus paquetes, repositorios Git y proyectos del teléfono (`/sdcard/...` o `~`).
 - **Cómo activarlo:**
-  1. Abre **Termux** y ejecuta `axs` para iniciar el servidor local de AXS.
+  1. Abre **Termux**, asegúrate de tener `axs` instalado y ejecuta `axs` para levantar el puente local (puerto `8767`).
   2. En **Acode**, entra a **Ajustes → Plugins → 力 - opco** (icono de engranaje) y cambia **Terminal / Entorno** a **`Termux (AXS)`**.
-  3. Pulsa el botón **`力`**: el plugin detectará el puerto de AXS automáticamente, instalará OpenCode si falta y abrirá la interfaz directa.
+  3. Pulsa el botón **`力`**: el plugin detectará el puerto de AXS automáticamente, instalará OpenCode automáticamente si falta (el primer arranque tarda unos minutos mientras descarga paquetes) y abrirá la interfaz directa.
 
 ### Menú de Control (`⋮`)
 Desde el botón de tres puntos en la barra superior del plugin puedes:
@@ -43,7 +43,7 @@ Desde el botón de tres puntos en la barra superior del plugin puedes:
 ### Opción 1: Instalación Remota desde GitHub (Recomendada)
 1. Abre **Acode** y ve a **Ajustes → Plugins → `+` → `REMOTE`**.
 2. Pega el siguiente enlace:
-   `https://github.com/KARIUMI/opco/releases/download/v0.9.0/opco-v0.9.0.zip`
+   `https://github.com/KARIUMI/opco/releases/download/v0.9.3/opco-v0.9.3.zip`
 3. Pulsa el botón lateral **`力`** para iniciar.
 
 ### Opción 2: Instalación Local desde ZIP
