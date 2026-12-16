@@ -1,0 +1,22 @@
+# Paquetes y archivos temporales
+*.zip
+*.log
+*.pid
+*.tmp
+*.bak
+*.swp
+*~
+
+# Carpetas de sistema y cachés
+.DS_Store
+Thumbs.db
+node_modules/
+.cache/
+.opco_sandbox/
+sesion_tmp/
+
+# Credenciales y entornos locales
+.env
+.env.*
+.Token_cuentas/
+.git-credentials
