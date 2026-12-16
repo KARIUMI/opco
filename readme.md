@@ -57,7 +57,7 @@ BASE="\$HOME/sesion_tmp"
 mkdir -p "BASE/trabajo" "BASE/sistema"
 echo "cd BASE/trabajo" > "BASE/sistema/.profile"
 termux-wake-lock 2>/dev/null || true
-trap 'termux-wake-unlock 2>/dev/null || true; pkill -9 -f "opencode/index.js" 2>/dev/null || true; rm -rf "BASE" "PREFIX/tmp/opencode"* "\(PREFIX/tmp/oc_pty_"* "\)PREFIX/tmp/oc_st_"*' EXIT INT TERM
+trap 'termux-wake-unlock 2>/dev/null || true; pkill -9 -f "opencode/index.js|opencode-pty" 2>/dev/null || true; rm -rf "BASE" "PREFIX/tmp/opencode"* "\(PREFIX/tmp/oc_pty_"* "\)PREFIX/tmp/oc_st_"*' EXIT INT TERM
 cd "\$BASE/trabajo" && env -i HOME="\$BASE/sistema" TMPDIR="BASE/sistema" PREFIX="PREFIX" PATH="\(PATH" LD_LIBRARY_PATH="\)PREFIX/lib" SSL_CERT_FILE="PREFIX/etc/tls/cert.pem" TERM="{TERM:-xterm-256color}" "PREFIX/bin/axs-real" "@"
 ```
 
