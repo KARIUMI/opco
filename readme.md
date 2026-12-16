@@ -47,6 +47,20 @@ Desde el botón de tres puntos en la barra superior del plugin puedes:
   3. Evita ejecutar otros servidores ocupando el puerto `8767`; el plugin detectará el puerto activo automáticamente.
   4. El plugin gestiona los sockets PTY en rutas cortas (`$PREFIX/tmp`), evitando errores de longitud en Android incluso dentro de entornos temporales aislados.
 
+### 🧹 Wrapper recomendado para AXS (Entorno Temporal Limpio)
+
+Si deseas ejecutar **AXS** en un entorno aislado que limpie cachés, procesos `opencode`/`bun` y archivos temporales de `$PREFIX/tmp` automáticamente al cerrar (`Ctrl + C`), puedes usar este wrapper en `$PREFIX/bin/axs`:
+
+```bash
+#!/data/data/com.termux/files/usr/bin/bash
+BASE="\$HOME/sesion_tmp"
+mkdir -p "BASE/trabajo" "BASE/sistema"
+echo "cd BASE/trabajo" > "BASE/sistema/.profile"
+termux-wake-lock 2>/dev/null || true
+trap 'termux-wake-unlock 2>/dev/null || true; pkill -9 -f "opencode/index.js" 2>/dev/null || true; rm -rf "BASE" "PREFIX/tmp/opencode"* "\(PREFIX/tmp/oc_pty_"* "\)PREFIX/tmp/oc_st_"*' EXIT INT TERM
+cd "\$BASE/trabajo" && env -i HOME="\$BASE/sistema" TMPDIR="BASE/sistema" PREFIX="PREFIX" PATH="\(PATH" LD_LIBRARY_PATH="\)PREFIX/lib" SSL_CERT_FILE="PREFIX/etc/tls/cert.pem" TERM="{TERM:-xterm-256color}" "PREFIX/bin/axs-real" "@"
+```
+
 ## Instalación
 
 ### Opción 1: Instalación Remota desde GitHub (Recomendada)
