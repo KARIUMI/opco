@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.0
+- **Área táctil exacta en ajustes:** Uso de `pointer-events` nativo sobre el cuadro selector derecho de `Terminal / Entorno`, evitando toques accidentales en la fila y abriendo el diálogo al instante al primer toque.
+
 ## 0.9.9
 - **Selector de entorno limpio:** Opciones simplificadas a `Acode` y `Termux` sin mostrar puertos en el diálogo, y activación restringida al tocar únicamente el cuadro selector derecho.
 

@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '0.9.9'
+    version: '1.0.0'
   };
 
   const DEFAULTS = {
@@ -105,29 +105,54 @@
     ];
   }
 
-  // Limita el clic de "Terminal / Entorno" estrictamente al cuadrito selector derecho
-  function installStrictSelectBoxGuard() {
-    if (window.__LP_OPCO_SELECT_GUARD__) return;
-    window.__LP_OPCO_SELECT_GUARD__ = true;
+  // Aplica pointer-events nativo: toda la fila ignora toques y solo el cuadrito derecho es clicable
+  function bindSelectBoxHitArea() {
+    if (window.__LP_OPCO_SELECT_OBSERVER__) return;
 
-    document.addEventListener(
-      'click',
-      (e) => {
-        const row = e.target?.closest?.('.list-item, [class*="list-item"], li');
-        if (!row) return;
-        const label = row.querySelector?.('.text, .title, span, div');
-        const rowText = row.textContent || '';
-        if (!rowText.includes('Terminal / Entorno')) return;
+    const patchRows = () => {
+      document.querySelectorAll('.list-item, [class*="list-item"], li').forEach((row) => {
+        if (row.dataset.lpOpcoSelectPatched) return;
+        if (!row.textContent || !row.textContent.includes('Terminal / Entorno')) return;
 
-        const box = row.querySelector?.('.select, select, [class*="select"], .value');
-        if (box && !box.contains(e.target)) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
+        // Buscar el elemento hijo situado en el extremo derecho de la fila (el cuadrito selector)
+        const rowRect = row.getBoundingClientRect();
+        if (!rowRect.width) return;
+
+        let rightPill = null;
+        row.querySelectorAll('*').forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (
+            r.width > 40 &&
+            r.width < rowRect.width * 0.5 &&
+            Math.abs(r.right - rowRect.right) < 36
+          ) {
+            if (!rightPill || r.width < rightPill.getBoundingClientRect().width) {
+              rightPill = el;
+            }
+          }
+        });
+
+        row.dataset.lpOpcoSelectPatched = '1';
+        row.style.pointerEvents = 'none';
+        row.style.cursor = 'default';
+
+        if (rightPill) {
+          rightPill.style.pointerEvents = 'auto';
+          rightPill.style.cursor = 'pointer';
+          rightPill.querySelectorAll('*').forEach((child) => {
+            child.style.pointerEvents = 'auto';
+          });
+        } else if (row.lastElementChild) {
+          row.lastElementChild.style.pointerEvents = 'auto';
+          row.lastElementChild.style.cursor = 'pointer';
         }
-      },
-      true
-    );
+      });
+    };
+
+    const obs = new MutationObserver(() => patchRows());
+    obs.observe(document.body, { childList: true, subtree: true });
+    window.__LP_OPCO_SELECT_OBSERVER__ = obs;
+    patchRows();
   }
 
   function loadScript(src) {
@@ -167,7 +192,7 @@
     async init($page, cacheFile, cacheFileUrl) {
       const baseUrl = this.baseUrl || '';
       loadStyles(baseUrl);
-      installStrictSelectBoxGuard();
+      bindSelectBoxHitArea();
 
       for (const rel of MODULE_FILES) {
         await loadScript(`${baseUrl}${rel}`);
@@ -263,7 +288,7 @@
   if (window.acode) {
     const lpPlugin = new LPOpenCodePlugin();
     const settingsList = createSettingsList();
-    installStrictSelectBoxGuard();
+    bindSelectBoxHitArea();
 
     acode.setPluginInit(
       plugin.id,
