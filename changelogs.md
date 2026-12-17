@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.3
+- **Identidad visual vectorial (`assets/banner.svg`):** Reemplazado el icono duplicado del README por un banner SVG diseñado a puro código que fusiona la estética de OpenCode con el sello `力` y la firma de `KARIUMI`.
+
 ## 1.0.2
 - **Pulido visual en ajustes:** Eliminado el sombreado de fila completa en `Terminal / Entorno` al tocar dentro o fuera del selector derecho.
 
