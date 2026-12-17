@@ -120,14 +120,14 @@
   }
 
   function createSideButton(text, onclick) {
-    // Reutilizar singleton global si existe tras un Reload en Acode,
-    // actualizando solo el callback onclick sin duplicar ni destruir el nodo nativo.
+    const gen = (window.__LP_OPCO_SIDEBTN_GEN__ || 0) + 1;
+    window.__LP_OPCO_SIDEBTN_GEN__ = gen;
     window.__LP_OPCO_ONCLICK__ = onclick;
 
-    let btn = window.__LP_OPCO_SIDEBTN__;
-    if (!btn) {
+    let rawBtn = window.__LP_OPCO_SIDEBTN__;
+    if (!rawBtn) {
       const sideButton = acode.require('sideButton');
-      btn = sideButton({
+      rawBtn = sideButton({
         text,
         backgroundColor: '#581c87',
         textColor: '#ffffff',
@@ -137,12 +137,32 @@
           }
         }
       });
-      window.__LP_OPCO_SIDEBTN__ = btn;
+      window.__LP_OPCO_SIDEBTN__ = rawBtn;
     }
 
-    btn.show();
-    styleNativeSideButton(text);
-    return btn;
+    // Efecto blink limpio al recargar y muestra inmediata garantizada
+    try { rawBtn.hide(); } catch {}
+    requestAnimationFrame(() => {
+      if (window.__LP_OPCO_SIDEBTN_GEN__ === gen) {
+        rawBtn.show();
+        styleNativeSideButton(text);
+      }
+    });
+
+    return {
+      show: () => {
+        if (window.__LP_OPCO_SIDEBTN_GEN__ === gen) {
+          rawBtn.show();
+          styleNativeSideButton(text);
+        }
+      },
+      hide: () => {
+        // Solo oculta si ninguna instancia mas nueva tomo el control tras un Reload
+        if (window.__LP_OPCO_SIDEBTN_GEN__ === gen) {
+          rawBtn.hide();
+        }
+      }
+    };
   }
 
   window.LPOpenCode.createSideButton = createSideButton;

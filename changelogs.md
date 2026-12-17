@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.8
+- **Recarga sin desaparición del botón:** Eliminada condición de carrera entre `unmount` asíncrono y `init` mediante token generacional en `sideButton`, logrando un parpadeo limpio al pulsar Reload (`↻`).
+
 ## 0.9.7
 - **Botón lateral persistente tras Reload (`↻`):** Reutilización mediante singleton global de `sideButton` en Acode para que el botón flotante `力 - opco` no desaparezca ni se duplique al recargar o actualizar el plugin en caliente.
 

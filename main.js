@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '0.9.7'
+    version: '0.9.8'
   };
 
   const DEFAULTS = {
@@ -228,8 +228,8 @@
     }
 
     async destroy() {
-      try { if (this.server) await this.server.stop(); } catch {}
       try { if (this.ui) this.ui.destroy(); } catch {}
+      try { if (this.server) await this.server.stop(); } catch {}
       document.querySelectorAll('[data-lp-opco]').forEach((el) => el.remove());
     }
   }
