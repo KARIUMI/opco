@@ -6,7 +6,7 @@
 
 **Interfaz web completa de [OpenCode](https://opencode.ai) integrada de forma nativa dentro de Acode para Android, con alternancia instantánea entre Acode Terminal y Termux (AXS).**
 
-[![Version](https://img.shields.io/badge/Version-v1.0.3-7c3aed?style=for-the-badge)](https://github.com/KARIUMI/opco/releases)
+[![Version](https://img.shields.io/badge/Version-v1.0.4-7c3aed?style=for-the-badge)](https://github.com/KARIUMI/opco/releases)
 [![Acode Plugin](https://img.shields.io/badge/Acode-v290%2B-2563eb?style=for-the-badge&logo=android&logoColor=white)](https://acode.app)
 [![Termux AXS](https://img.shields.io/badge/Termux-AXS%20Bridge-10b981?style=for-the-badge&logo=gnubash&logoColor=white)](#2-termux-axs)
 [![License](https://img.shields.io/github/license/KARIUMI/opco?style=for-the-badge&color=475569)](./LICENSE)
@@ -99,12 +99,12 @@ chmod 700 "$PREFIX/bin/axs_pkill"
 1. Abre **Acode** y dirígete a **Ajustes → Plugins → `+` → `REMOTE`**.
 2. Pega el enlace directo de la última versión:
    ```text
-   https://github.com/KARIUMI/opco/releases/download/v1.0.3/opco-v1.0.3.zip
+   https://github.com/KARIUMI/opco/releases/download/v1.0.4/opco-v1.0.4.zip
    ```
 3. Pulsa el botón lateral **`力 - opco`** para iniciar.
 
 ### Opción 2: Instalación Local desde ZIP
-1. Descarga `opco-v1.0.3.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
+1. Descarga `opco-v1.0.4.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
 2. En **Acode**, entra a **Ajustes → Plugins → `+` → `LOCAL`** y selecciona el archivo `.zip`.
 
 ---
@@ -135,7 +135,7 @@ Acode WebView (力 - opco)
 ```text
 opco/
 ├── main.js                      # Ciclo de vida del plugin y carga de módulos/estilos
-├── plugin.json                  # Manifiesto oficial para Acode (v1.0.3)
+├── plugin.json                  # Manifiesto oficial para Acode (v1.0.4)
 ├── icon.png                     # Icono del plugin
 ├── assets/
 │   └── banner.svg               # Banner vectorial SVG (OpenCode × 力 KARIUMI)

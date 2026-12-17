@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '1.0.3'
+    version: '1.0.4'
   };
 
   const DEFAULTS = {

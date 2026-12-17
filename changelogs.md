@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4
+- **Nuevo icono oficial (`icon.png`):** Actualizada la portada del plugin con el emblema vectorial de OpenCode × `力` (`KRM`) a juego con el banner del repositorio.
+
 ## 1.0.3
 - **Identidad visual vectorial (`assets/banner.svg`):** Reemplazado el icono duplicado del README por un banner SVG diseñado a puro código que fusiona la estética de OpenCode con el sello `力` y la firma de `KARIUMI`.
 
