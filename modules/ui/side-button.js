@@ -1,7 +1,6 @@
 (function () {
   window.LPOpenCode = window.LPOpenCode || {};
 
-  // Separación mínima entre botones laterales que comparten el mismo borde.
   const SIDE_GAP = 6;
   let restyle = null;
   let watcher = null;
@@ -9,9 +8,16 @@
   function sideButtons() {
     return Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'))
       .filter((el) => el !== document.body)
-      // Los contenedores de botones no son botones.
       .filter((el) => !el.querySelector('.side-button'))
       .filter((el) => el.getClientRects().length > 0);
+  }
+
+  function removeExistingButtons(text) {
+    Array.from(document.querySelectorAll('.side-button, [class*="side-button"]')).forEach((el) => {
+      if (el !== document.body && !el.querySelector('.side-button') && el.textContent?.trim() === text) {
+        try { el.remove(); } catch {}
+      }
+    });
   }
 
   function sharesEdge(a, b) {
@@ -22,8 +28,6 @@
     return horizontalOverlap || sameSide;
   }
 
-  // Solo ajusta los márgenes de NUESTRO botón: nunca mueve ni reestiliza
-  // los botones de otros plugins ni cambia su orden configurado.
   function separateFromNeighbors(btn) {
     btn.style.marginTop = '';
     btn.style.marginBottom = '';
@@ -56,7 +60,6 @@
     return node.matches?.(selector) || !!node.querySelector?.(selector);
   }
 
-  // Recalcula cuando otro plugin añade o quita su botón lateral.
   function ensureGapWatcher() {
     if (watcher || typeof MutationObserver === 'undefined') return;
     let queued = false;
@@ -83,9 +86,16 @@
 
   function styleNativeSideButton(text) {
     const apply = () => {
-      const candidates = Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'));
-      const btn = candidates.find((el) => el.textContent && el.textContent.trim() === text);
-      if (!btn) return false;
+      const candidates = Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'))
+        .filter((el) => el !== document.body && !el.querySelector('.side-button'));
+      const matches = candidates.filter((el) => el.textContent && el.textContent.trim() === text);
+      if (!matches.length) return false;
+
+      // Eliminar duplicados si Acode recargo el plugin sin desmontar el boton anterior
+      if (matches.length > 1) {
+        matches.slice(0, -1).forEach((dup) => { try { dup.remove(); } catch {} });
+      }
+      const btn = matches[matches.length - 1];
 
       const icon = btn.querySelector('.icon, i, svg, img');
       if (icon) icon.style.display = 'none';
@@ -124,6 +134,7 @@
   }
 
   function createSideButton(text, onclick) {
+    removeExistingButtons(text);
     const sideButton = acode.require('sideButton');
     const btn = sideButton({
       text,
@@ -133,6 +144,12 @@
     });
     btn.show();
     styleNativeSideButton(text);
+
+    const origHide = btn.hide ? btn.hide.bind(btn) : null;
+    btn.hide = () => {
+      if (origHide) origHide();
+      removeExistingButtons(text);
+    };
     return btn;
   }
 

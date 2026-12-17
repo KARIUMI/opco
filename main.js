@@ -1,7 +1,17 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '0.9.4'
+    version: '0.9.5'
+  };
+
+  const DEFAULTS = {
+    backend: 'acode',
+    serverPassword: '',
+    axsPort: 8767,
+    acodePort: 4130,
+    termuxPort: 4131,
+    scale: 100,
+    hideHeaderLandscape: true
   };
 
   const STYLE_FILES = [
@@ -23,10 +33,77 @@
     'modules/ui/index.js'
   ];
 
+  function getSavedConfig() {
+    const appSettings = window.acode && acode.require('settings');
+    if (!appSettings) return { ...DEFAULTS };
+    const saved = appSettings.value[plugin.id];
+    if (!saved || typeof saved !== 'object') {
+      appSettings.value[plugin.id] = { ...DEFAULTS };
+      appSettings.update(false);
+      return { ...DEFAULTS };
+    }
+    return Object.assign({}, DEFAULTS, saved);
+  }
+
+  function buildSettingsList() {
+    const cfg = getSavedConfig();
+    const backend = cfg.backend === 'termux' ? 'termux' : 'acode';
+    return [
+      {
+        key: 'backend',
+        text: 'Terminal / Entorno',
+        info: 'Selecciona dónde ejecutar OpenCode',
+        value: backend,
+        select: [
+          ['acode', 'Acode Terminal (Interna)  :4130'],
+          ['termux', 'Termux (via AXS)  :4131']
+        ]
+      },
+      {
+        key: 'acodePort',
+        text: 'Acode Port',
+        info: 'Puerto del servidor OpenCode en Acode (default 4130)',
+        value: cfg.acodePort,
+        prompt: 'Acode Port',
+        promptType: 'number'
+      },
+      {
+        key: 'termuxPort',
+        text: 'Termux Port',
+        info: 'Puerto del servidor OpenCode en Termux (default 4131)',
+        value: cfg.termuxPort,
+        prompt: 'Termux Port',
+        promptType: 'number'
+      },
+      {
+        key: 'axsPort',
+        text: 'AXS Port (Termux)',
+        info: 'Puerto de AXS; se autodetecta desde 8767 y se guarda',
+        value: cfg.axsPort,
+        prompt: 'AXS Port',
+        promptType: 'number'
+      },
+      {
+        key: 'scale',
+        text: 'Iframe Scale (%)',
+        info: 'Escala de la interfaz web (70-150, default 100)',
+        value: cfg.scale,
+        prompt: 'Iframe Scale (%)',
+        promptType: 'number'
+      },
+      {
+        key: 'hideHeaderLandscape',
+        text: 'Hide header in landscape',
+        info: 'Oculta la barra superior en modo horizontal',
+        checkbox: !!cfg.hideHeaderLandscape
+      }
+    ];
+  }
+
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const existing = document.querySelector(`script[data-lp-opco="${src}"]`);
-      if (existing) return resolve();
+      if (existing) existing.remove();
       const s = document.createElement('script');
       s.src = src;
       s.dataset.lpOpco = src;
@@ -39,7 +116,8 @@
   function loadStyles(baseUrl) {
     STYLE_FILES.forEach((rel) => {
       const href = `${baseUrl}${rel}`;
-      if (document.querySelector(`link[data-lp-opco="${href}"]`)) return;
+      const existing = document.querySelector(`link[data-lp-opco="${href}"]`);
+      if (existing) existing.remove();
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -162,13 +240,24 @@
         await lpPlugin.init($page, cacheFile, cacheFileUrl);
       },
       {
-        list: () => {
-          const cfg = lpPlugin.config || new window.LPOpenCode.ConfigManager(plugin.id);
-          return cfg.getSettingsList();
-        },
+        list: buildSettingsList,
         cb: async (key, value) => {
-          if (!lpPlugin.config) return;
-          lpPlugin.config.set(key, value);
+          const appSettings = acode.require('settings');
+          if (appSettings) {
+            if (!appSettings.value[plugin.id] || typeof appSettings.value[plugin.id] !== 'object') {
+              appSettings.value[plugin.id] = { ...DEFAULTS };
+            }
+            if (key === 'backend') {
+              const selected = Array.isArray(value) ? value[0] : value;
+              value = selected === 'termux' ? 'termux' : 'acode';
+            }
+            appSettings.value[plugin.id][key] = value;
+            appSettings.update(false);
+          }
+
+          if (lpPlugin.config) {
+            lpPlugin.config.set(key, value);
+          }
           if (key === 'hideHeaderLandscape' || key === 'scale') {
             lpPlugin.ui?.applyLayout?.();
           }

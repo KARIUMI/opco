@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5
+- **Ajustes restaurados en Acode:** Registro síncrono de `settings.list` en `main.js` sin depender de la carga previa de módulos.
+- **Sin duplicados al recargar:** Limpieza explícita del botón lateral previo `力 - opco` al usar Reload (`↻`) en Acode.
+- **Icono en Overview:** URL absoluta de `icon.png` en `readme.md` para carga directa dentro del gestor de plugins de Acode.
+
 ## 0.9.4
 - **Limpieza de repositorio:** Eliminados 9 archivos CSS heredados sin uso en `styles/` y actualizado `.gitignore`.
 - **Optimización de cambio de backend:** Evita escanear 26 puertos de AXS al arrancar en modo Acode cuando Termux/AXS no está activo.
