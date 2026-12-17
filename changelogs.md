@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.7
+- **Botón lateral persistente tras Reload (`↻`):** Reutilización mediante singleton global de `sideButton` en Acode para que el botón flotante `力 - opco` no desaparezca ni se duplique al recargar o actualizar el plugin en caliente.
+
 ## 0.9.6
 - **Menú Settings en Acode:** Corregido `settings.list` en `acode.setPluginInit` pasando el array `SettingItem[]` directamente en lugar de una función, restaurando el acceso completo a los ajustes del plugin.
 

@@ -12,14 +12,6 @@
       .filter((el) => el.getClientRects().length > 0);
   }
 
-  function removeExistingButtons(text) {
-    Array.from(document.querySelectorAll('.side-button, [class*="side-button"]')).forEach((el) => {
-      if (el !== document.body && !el.querySelector('.side-button') && el.textContent?.trim() === text) {
-        try { el.remove(); } catch {}
-      }
-    });
-  }
-
   function sharesEdge(a, b) {
     const ra = a.getBoundingClientRect();
     const rb = b.getBoundingClientRect();
@@ -88,14 +80,8 @@
     const apply = () => {
       const candidates = Array.from(document.querySelectorAll('.side-button, [class*="side-button"]'))
         .filter((el) => el !== document.body && !el.querySelector('.side-button'));
-      const matches = candidates.filter((el) => el.textContent && el.textContent.trim() === text);
-      if (!matches.length) return false;
-
-      // Eliminar duplicados si Acode recargo el plugin sin desmontar el boton anterior
-      if (matches.length > 1) {
-        matches.slice(0, -1).forEach((dup) => { try { dup.remove(); } catch {} });
-      }
-      const btn = matches[matches.length - 1];
+      const btn = candidates.find((el) => el.textContent && el.textContent.trim() === text);
+      if (!btn) return false;
 
       const icon = btn.querySelector('.icon, i, svg, img');
       if (icon) icon.style.display = 'none';
@@ -134,22 +120,28 @@
   }
 
   function createSideButton(text, onclick) {
-    removeExistingButtons(text);
-    const sideButton = acode.require('sideButton');
-    const btn = sideButton({
-      text,
-      backgroundColor: '#581c87',
-      textColor: '#ffffff',
-      onclick
-    });
+    // Reutilizar singleton global si existe tras un Reload en Acode,
+    // actualizando solo el callback onclick sin duplicar ni destruir el nodo nativo.
+    window.__LP_OPCO_ONCLICK__ = onclick;
+
+    let btn = window.__LP_OPCO_SIDEBTN__;
+    if (!btn) {
+      const sideButton = acode.require('sideButton');
+      btn = sideButton({
+        text,
+        backgroundColor: '#581c87',
+        textColor: '#ffffff',
+        onclick: () => {
+          if (typeof window.__LP_OPCO_ONCLICK__ === 'function') {
+            window.__LP_OPCO_ONCLICK__();
+          }
+        }
+      });
+      window.__LP_OPCO_SIDEBTN__ = btn;
+    }
+
     btn.show();
     styleNativeSideButton(text);
-
-    const origHide = btn.hide ? btn.hide.bind(btn) : null;
-    btn.hide = () => {
-      if (origHide) origHide();
-      removeExistingButtons(text);
-    };
     return btn;
   }
 
