@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1
+- **Respuesta táctil inmediata en selector:** Validación por coordenada `clientX` sobre el cuadro derecho de `Terminal / Entorno` preservando el flujo nativo de eventos de Acode.
+
 ## 1.0.0
 - **Área táctil exacta en ajustes:** Uso de `pointer-events` nativo sobre el cuadro selector derecho de `Terminal / Entorno`, evitando toques accidentales en la fila y abriendo el diálogo al instante al primer toque.
 
