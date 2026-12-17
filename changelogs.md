@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.6
+- **Menú Settings en Acode:** Corregido `settings.list` en `acode.setPluginInit` pasando el array `SettingItem[]` directamente en lugar de una función, restaurando el acceso completo a los ajustes del plugin.
+
 ## 0.9.5
 - **Ajustes restaurados en Acode:** Registro síncrono de `settings.list` en `main.js` sin depender de la carga previa de módulos.
 - **Sin duplicados al recargar:** Limpieza explícita del botón lateral previo `力 - opco` al usar Reload (`↻`) en Acode.

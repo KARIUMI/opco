@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '0.9.5'
+    version: '0.9.6'
   };
 
   const DEFAULTS = {
@@ -34,18 +34,22 @@
   ];
 
   function getSavedConfig() {
-    const appSettings = window.acode && acode.require('settings');
-    if (!appSettings) return { ...DEFAULTS };
-    const saved = appSettings.value[plugin.id];
-    if (!saved || typeof saved !== 'object') {
-      appSettings.value[plugin.id] = { ...DEFAULTS };
-      appSettings.update(false);
+    try {
+      const appSettings = window.acode && acode.require('settings');
+      if (!appSettings) return { ...DEFAULTS };
+      const saved = appSettings.value[plugin.id];
+      if (!saved || typeof saved !== 'object') {
+        appSettings.value[plugin.id] = { ...DEFAULTS };
+        appSettings.update(false);
+        return { ...DEFAULTS };
+      }
+      return Object.assign({}, DEFAULTS, saved);
+    } catch {
       return { ...DEFAULTS };
     }
-    return Object.assign({}, DEFAULTS, saved);
   }
 
-  function buildSettingsList() {
+  function createSettingsList() {
     const cfg = getSavedConfig();
     const backend = cfg.backend === 'termux' ? 'termux' : 'acode';
     return [
@@ -95,7 +99,8 @@
         key: 'hideHeaderLandscape',
         text: 'Hide header in landscape',
         info: 'Oculta la barra superior en modo horizontal',
-        checkbox: !!cfg.hideHeaderLandscape
+        checkbox: !!cfg.hideHeaderLandscape,
+        value: !!cfg.hideHeaderLandscape
       }
     ];
   }
@@ -231,6 +236,7 @@
 
   if (window.acode) {
     const lpPlugin = new LPOpenCodePlugin();
+    const settingsList = createSettingsList();
 
     acode.setPluginInit(
       plugin.id,
@@ -240,16 +246,23 @@
         await lpPlugin.init($page, cacheFile, cacheFileUrl);
       },
       {
-        list: buildSettingsList,
+        list: settingsList,
         cb: async (key, value) => {
+          if (key === 'backend') {
+            const selected = Array.isArray(value) ? value[0] : value;
+            value = selected === 'termux' ? 'termux' : 'acode';
+          }
+
+          const item = settingsList.find((it) => it.key === key);
+          if (item) {
+            item.value = value;
+            if ('checkbox' in item) item.checkbox = !!value;
+          }
+
           const appSettings = acode.require('settings');
           if (appSettings) {
             if (!appSettings.value[plugin.id] || typeof appSettings.value[plugin.id] !== 'object') {
               appSettings.value[plugin.id] = { ...DEFAULTS };
-            }
-            if (key === 'backend') {
-              const selected = Array.isArray(value) ? value[0] : value;
-              value = selected === 'termux' ? 'termux' : 'acode';
             }
             appSettings.value[plugin.id][key] = value;
             appSettings.update(false);
