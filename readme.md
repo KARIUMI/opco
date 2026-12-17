@@ -11,7 +11,7 @@
 [![Termux AXS](https://img.shields.io/badge/Termux-AXS%20Bridge-10b981?style=for-the-badge&logo=gnubash&logoColor=white)](#execution-modes)
 [![License](https://img.shields.io/github/license/KARIUMI/opco?style=for-the-badge&color=475569)](./LICENSE)
 
-[Installation](#installation) · [Execution Modes](#execution-modes) · [AXS Wrapper Setup](#isolated-termux-environment-axs--axs_pkill) · [Architecture](#architecture) · [Configuration](#configuration) · [Changelog](./changelogs.md)
+[Installation](#installation) · [Execution Modes](#execution-modes) · [AXS & Live Workspace](#isolated-termux-environment-axs--axs_pkill) · [MCP & Agents](#live-agentsmd--mcp-integration) · [Architecture](#architecture) · [Configuration](#configuration)
 
 </div>
 
@@ -28,7 +28,8 @@
 | :--- | :--- |
 | [Key Features](#key-features) | Edge-to-edge dark UI, auto-login, PTY sockets, and CORS bypass |
 | [Execution Modes](#execution-modes) | Side-by-side comparison between Acode Terminal and Termux (AXS) |
-| [AXS Wrapper Setup](#isolated-termux-environment-axs--axs_pkill) | Complete `axs` + `axs_pkill` setup for isolated, reconnectable Termux sessions |
+| [AXS Wrapper Setup](#isolated-termux-environment-axs--axs_pkill) | Complete `axs` + `axs_pkill` setup with live symlinks and safe detach |
+| [MCP & Live Agents](#live-agentsmd--mcp-integration) | Persistent `AGENTS.md`, skills, and `opencode.json` MCP servers across purges |
 | [Installation](#installation) | One-click remote install URL or local `.zip` import |
 | [Architecture](#architecture) | Communication flow and clean project directory layout |
 | [Configuration](#configuration) | Ports, web zoom scale, and immersive landscape header settings |
@@ -68,20 +69,21 @@ Tap the top-right three-dot menu inside **力 - opco** to manage the active serv
 
 To prevent OpenCode and AXS from cluttering your real Termux `$HOME` while keeping your session alive if you press `Ctrl + C` or close the Termux window, wrap the `axs` binary with two complementary commands:
 
-1. **`axs` (Start & Reconnect):**
+1. **`axs` (Start & Reconnect with Live Symlinks):**
    - Creates an isolated workspace at `~/sesion_tmp/{trabajo,sistema}` (`HOME` and `TMPDIR` point to `sistema`, while projects live in `trabajo`).
-   - Symlinks your real `~/.gitconfig` (`ln -sfn`) so `git push` / `git pull` authenticate seamlessly without copying tokens into the temp directory.
-   - Syncs custom skills or `AGENTS.md` from `~/mecanismo/` into `sistema/.config/opencode/` in real time.
+   - Uses **live symlinks (`ln -sfn`)** from `~/mecanismo/` into `sistema/.config/opencode/` so updates to `AGENTS.md`, `opencode.json` (MCP), or `skills/` take effect immediately without restarting `axs` and survive full purges.
+   - Symlinks your real `~/.gitconfig` so `git clone`, `git commit`, and `git push` authenticate seamlessly inside `trabajo/` without duplicating tokens.
    - **Disconnect-safe:** Pressing `Ctrl + C` only releases `termux-wake-unlock` and detaches your shell—**`~/sesion_tmp` and OpenCode stay intact**. Running `axs` again reconnects immediately without `Port is already in use` errors.
 2. **`axs_pkill` (On-Demand Full Purge):**
    - Stops `axs-real` and any active `opencode`/`bun` processes, unlocks wake-lock, and deletes `~/sesion_tmp` plus all temporary sockets/logs in `$PREFIX/tmp`.
 
 ### One-Time Setup in Termux
 
-First, rename the original `axs` binary to `axs-real` (skip this step if you already moved it):
+First, preserve the original `axs` binary as `axs-real` and create your persistent configuration directory:
 
 ```bash
 [ ! -f "$PREFIX/bin/axs-real" ] && mv "$PREFIX/bin/axs" "$PREFIX/bin/axs-real"
+mkdir -p "$HOME/mecanismo/skills"
 ```
 
 Next, create the **`axs`** wrapper and **`axs_pkill`** purge command:
@@ -97,9 +99,11 @@ OC_CFG="$BASE/sistema/.config/opencode"
 
 mkdir -p "$BASE/trabajo" "$OC_CFG"
 
-# Live symlinks for global rules, skills, and Git identity
+# Live symlinks into ~/mecanismo (instant sync, survives axs_pkill)
+[ -f "$MEC_DIR/opencode.json" ] && ln -sfn "$MEC_DIR/opencode.json" "$OC_CFG/opencode.json"
 [ -f "$MEC_DIR/AGENTS.md" ] && ln -sfn "$MEC_DIR/AGENTS.md" "$OC_CFG/AGENTS.md"
 [ -d "$MEC_DIR/skills" ] && rm -rf "$OC_CFG/skills" && ln -sfn "$MEC_DIR/skills" "$OC_CFG/skills"
+[ -d "$MEC_DIR" ] && ln -sfn "$MEC_DIR" "$BASE/trabajo/.mecanismo"
 [ -f "$REAL_HOME/.gitconfig" ] && ln -sfn "$REAL_HOME/.gitconfig" "$BASE/sistema/.gitconfig"
 
 cat << 'PROFILE' > "$BASE/sistema/.profile"
@@ -113,7 +117,7 @@ trap 'termux-wake-unlock 2>/dev/null || true' EXIT INT TERM
 # Reconnect cleanly if axs-real is already listening on :8767
 if pgrep -f "[a]xs-real" >/dev/null 2>&1; then
   echo "AXS is already active on :8767 (sesion_tmp preserved)."
-  echo "Attaching shell (type 'exit' to detach or 'axs_pkill' to purge)..."
+  echo "Attaching shell (type exit to detach or axs_pkill to purge)..."
   cd "$BASE/trabajo" && HOME="$BASE/sistema" TMPDIR="$BASE/sistema" "$REAL_PREFIX/bin/bash" -l
   exit 0
 fi
@@ -142,7 +146,16 @@ chmod 700 "$PREFIX/bin/axs" "$PREFIX/bin/axs_pkill"
 ```
 
 > [!TIP]
-> When opening a project inside OpenCode's folder picker in Termux mode, select **`trabajo`** (or a project subfolder inside `trabajo/`), never `sistema`.
+> When opening a workspace inside OpenCode's folder picker in Termux mode, always select **`trabajo`** (or a project subfolder inside `trabajo/<project>`), never `sistema`.
+
+---
+
+## Live `AGENTS.md` & MCP Integration
+
+Because `axs` symlinks `~/mecanismo/opencode.json`, `~/mecanismo/AGENTS.md`, and `~/mecanismo/skills` directly into `~/sesion_tmp/sistema/.config/opencode/`:
+
+- **Persistent MCP Servers (`~/mecanismo/opencode.json`):** Configure remote MCP endpoints (such as `context7`) or local `bunx` MCP servers (such as `@modelcontextprotocol/server-memory`) once in `~/mecanismo/opencode.json` and they remain active across every session and `axs_pkill` cycle.
+- **Surgical Project Routing (`~/mecanismo/AGENTS.md`):** Place global instructions and per-project line maps inside `~/mecanismo/` so OpenCode jumps directly to exact file line ranges without scanning unrelated repositories.
 
 ---
 
@@ -170,11 +183,13 @@ flowchart LR
     AcodeBE["Acode Backend<br/>BackgroundExecutor"]
     TermuxBE["Termux Backend<br/>HTTP Probe (:8767)"]
     AXS["AXS Wrapper<br/>~/sesion_tmp"]
+    MEC["~/mecanismo<br/>(AGENTS / MCP / Skills)"]
     OC1["OpenCode Server<br/>127.0.0.1:4130"]
     OC2["OpenCode Server<br/>127.0.0.1:4131"]
 
     UI -->|Default Mode| AcodeBE --> OC1
     UI -->|Termux Mode| TermuxBE -->|POST /execute-command| AXS --> OC2
+    MEC -.->|Live Symlinks| AXS
 ```
 
 ```text
