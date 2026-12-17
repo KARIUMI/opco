@@ -1,0 +1,41 @@
+name: Build & Publish Acode Plugin Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest version matches tag
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER=$(python3 -c "import json; print(json.load(open('plugin.json'))['version'])")
+          echo "Tag: $TAG_VER | plugin.json: $PKG_VER"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Warning: tag version ($TAG_VER) differs from plugin.json ($PKG_VER)"
+          fi
+
+      - name: Build clean plugin ZIP
+        run: |
+          ZIP_NAME="opco-${GITHUB_REF_NAME}.zip"
+          zip -r "$ZIP_NAME" . \
+            -x "*.git*" ".github/*" ".gitignore" "*.zip" "*.bak" "*.tmp"
+          echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_ENV"
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "力 - opco ${{ github.ref_name }}"
+          generate_release_notes: true
+          files: ${{ env.ZIP_NAME }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
