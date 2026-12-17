@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.9
+- **Selector de entorno limpio:** Opciones simplificadas a `Acode` y `Termux` sin mostrar puertos en el diálogo, y activación restringida al tocar únicamente el cuadro selector derecho.
+
 ## 0.9.8
 - **Recarga sin desaparición del botón:** Eliminada condición de carrera entre `unmount` asíncrono y `init` mediante token generacional en `sideButton`, logrando un parpadeo limpio al pulsar Reload (`↻`).
 

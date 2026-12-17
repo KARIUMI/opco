@@ -69,8 +69,8 @@
           info: 'Selecciona dónde ejecutar OpenCode',
           value: backend,
           select: [
-            ['acode', 'Acode Terminal (Interna)  :4130'],
-            ['termux', 'Termux (via AXS)  :4131']
+            ['acode', 'Acode'],
+            ['termux', 'Termux']
           ]
         },
         {

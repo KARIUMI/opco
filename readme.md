@@ -99,12 +99,12 @@ chmod 700 "$PREFIX/bin/axs_pkill"
 1. Abre **Acode** y dirígete a **Ajustes → Plugins → `+` → `REMOTE`**.
 2. Pega el enlace directo de la última versión:
    ```text
-   https://github.com/KARIUMI/opco/releases/download/v0.9.8/opco-v0.9.8.zip
+   https://github.com/KARIUMI/opco/releases/download/v0.9.9/opco-v0.9.9.zip
    ```
 3. Pulsa el botón lateral **`力 - opco`** para iniciar.
 
 ### Opción 2: Instalación Local desde ZIP
-1. Descarga `opco-v0.9.8.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
+1. Descarga `opco-v0.9.9.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
 2. En **Acode**, entra a **Ajustes → Plugins → `+` → `LOCAL`** y selecciona el archivo `.zip`.
 
 ---
@@ -135,7 +135,7 @@ Acode WebView (力 - opco)
 ```text
 opco/
 ├── main.js                      # Ciclo de vida del plugin y carga de módulos/estilos
-├── plugin.json                  # Manifiesto oficial para Acode (v0.9.8)
+├── plugin.json                  # Manifiesto oficial para Acode (v0.9.9)
 ├── icon.png                     # Icono del plugin
 ├── readme.md                    # Documentación principal
 ├── changelogs.md                # Historial de cambios

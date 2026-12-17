@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '0.9.8'
+    version: '0.9.9'
   };
 
   const DEFAULTS = {
@@ -59,8 +59,8 @@
         info: 'Selecciona dónde ejecutar OpenCode',
         value: backend,
         select: [
-          ['acode', 'Acode Terminal (Interna)  :4130'],
-          ['termux', 'Termux (via AXS)  :4131']
+          ['acode', 'Acode'],
+          ['termux', 'Termux']
         ]
       },
       {
@@ -105,6 +105,31 @@
     ];
   }
 
+  // Limita el clic de "Terminal / Entorno" estrictamente al cuadrito selector derecho
+  function installStrictSelectBoxGuard() {
+    if (window.__LP_OPCO_SELECT_GUARD__) return;
+    window.__LP_OPCO_SELECT_GUARD__ = true;
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        const row = e.target?.closest?.('.list-item, [class*="list-item"], li');
+        if (!row) return;
+        const label = row.querySelector?.('.text, .title, span, div');
+        const rowText = row.textContent || '';
+        if (!rowText.includes('Terminal / Entorno')) return;
+
+        const box = row.querySelector?.('.select, select, [class*="select"], .value');
+        if (box && !box.contains(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        }
+      },
+      true
+    );
+  }
+
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const existing = document.querySelector(`script[data-lp-opco="${src}"]`);
@@ -142,6 +167,7 @@
     async init($page, cacheFile, cacheFileUrl) {
       const baseUrl = this.baseUrl || '';
       loadStyles(baseUrl);
+      installStrictSelectBoxGuard();
 
       for (const rel of MODULE_FILES) {
         await loadScript(`${baseUrl}${rel}`);
@@ -237,6 +263,7 @@
   if (window.acode) {
     const lpPlugin = new LPOpenCodePlugin();
     const settingsList = createSettingsList();
+    installStrictSelectBoxGuard();
 
     acode.setPluginInit(
       plugin.id,
