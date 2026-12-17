@@ -1,7 +1,7 @@
 (function () {
   const plugin = {
     id: 'com.kariumi.opco',
-    version: '1.0.1'
+    version: '1.0.2'
   };
 
   const DEFAULTS = {
@@ -105,41 +105,75 @@
     ];
   }
 
-  // Permite el clic nativo solo dentro de las coordenadas X del cuadrito derecho
+  // Elimina el sombreado gris de toda la fila y restringe toque/ripple solo al cuadrito derecho
   function installSelectBoxCoordGuard() {
     if (window.__LP_OPCO_COORD_GUARD__) return;
     window.__LP_OPCO_COORD_GUARD__ = true;
 
-    document.addEventListener(
-      'click',
-      (e) => {
-        const row = e.target?.closest?.('.list-item, [class*="list-item"], li');
-        if (!row) return;
-        if (!row.textContent || !row.textContent.includes('Terminal / Entorno')) return;
+    const style = document.createElement('style');
+    style.textContent = `
+      [data-lp-opco-no-highlight],
+      [data-lp-opco-no-highlight]:active,
+      [data-lp-opco-no-highlight]:focus,
+      [data-lp-opco-no-highlight]:hover {
+        background: transparent !important;
+        background-color: transparent !important;
+        -webkit-tap-highlight-color: transparent !important;
+        user-select: none !important;
+        outline: none !important;
+      }
+      [data-lp-opco-no-highlight]::before,
+      [data-lp-opco-no-highlight]::after {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(style);
 
-        const rowRect = row.getBoundingClientRect();
-        if (!rowRect.width) return;
-
-        let boxLeft = rowRect.right - 125;
-        row.querySelectorAll('*').forEach((el) => {
-          const r = el.getBoundingClientRect();
-          if (
-            r.width >= 60 &&
-            r.width <= 160 &&
-            Math.abs(r.right - rowRect.right) <= 36
-          ) {
-            boxLeft = r.left;
-          }
-        });
-
-        if (typeof e.clientX === 'number' && e.clientX > 0 && e.clientX < boxLeft) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
+    const markRow = () => {
+      document.querySelectorAll('.list-item, [class*="list-item"], li').forEach((row) => {
+        if (row.textContent && row.textContent.includes('Terminal / Entorno')) {
+          row.setAttribute('data-lp-opco-no-highlight', '1');
         }
-      },
-      true
-    );
+      });
+    };
+
+    const obs = new MutationObserver(markRow);
+    obs.observe(document.body, { childList: true, subtree: true });
+    markRow();
+
+    const filterEvent = (e) => {
+      const row = e.target?.closest?.('.list-item, [class*="list-item"], li');
+      if (!row) return;
+      if (!row.textContent || !row.textContent.includes('Terminal / Entorno')) return;
+      row.setAttribute('data-lp-opco-no-highlight', '1');
+
+      const rowRect = row.getBoundingClientRect();
+      if (!rowRect.width) return;
+
+      let boxLeft = rowRect.right - 125;
+      row.querySelectorAll('*').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (
+          r.width >= 60 &&
+          r.width <= 160 &&
+          Math.abs(r.right - rowRect.right) <= 36
+        ) {
+          boxLeft = r.left;
+        }
+      });
+
+      const touch = e.touches?.[0] || e.changedTouches?.[0] || e;
+      const clientX = touch?.clientX;
+      if (typeof clientX === 'number' && clientX > 0 && clientX < boxLeft) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    };
+
+    ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach((evt) => {
+      document.addEventListener(evt, filterEvent, { capture: true, passive: false });
+    });
   }
 
   function loadScript(src) {

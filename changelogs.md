@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2
+- **Pulido visual en ajustes:** Eliminado el sombreado de fila completa en `Terminal / Entorno` al tocar dentro o fuera del selector derecho.
+
 ## 1.0.1
 - **Respuesta táctil inmediata en selector:** Validación por coordenada `clientX` sobre el cuadro derecho de `Terminal / Entorno` preservando el flujo nativo de eventos de Acode.
 
