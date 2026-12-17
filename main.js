@@ -1,227 +1,186 @@
 (function () {
-  const PLUGIN_ID = 'com.kariumi.opco';
+  const plugin = {
+    id: 'com.kariumi.opco',
+    version: '0.9.4'
+  };
 
-  const CSS_FILES = [
-    'base.css', 'confirmModal.css', 'container.css', 'dirPicker.css',
-    'errorDisplay.css', 'floatingActionButton.css', 'headerBar.css',
-    'idle.css', 'iframe.css', 'keyRow.css', 'modeChooser.css',
-    'modifierBar.css', 'ready.css', 'spinner.css', 'tui.css'
+  const STYLE_FILES = [
+    'styles/base.css',
+    'styles/container.css',
+    'styles/headerBar.css',
+    'styles/iframe.css',
+    'styles/spinner.css',
+    'styles/errorDisplay.css'
   ];
 
   const MODULE_FILES = [
     'modules/config/index.js',
+    'modules/core/http-probe.js',
     'modules/acode/backend.js',
     'modules/termux/backend.js',
-    'modules/core/http-probe.js',
     'modules/core/server-manager.js',
     'modules/ui/side-button.js',
     'modules/ui/index.js'
   ];
 
-  const RESTART_KEYS = ['backend', 'acodePort', 'termuxPort', 'axsPort'];
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[data-lp-opco="${src}"]`);
+      if (existing) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.dataset.lpOpco = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
+      document.head.appendChild(s);
+    });
+  }
 
-  const SETTINGS = [
-    {
-      key: 'backend',
-      text: 'Terminal / Entorno',
-      info: 'Selecciona dónde ejecutar OpenCode',
-      value: 'acode',
-      select: [
-        ['acode', 'Acode Terminal'],
-        ['termux', 'Termux (AXS)']
-      ]
-    },
-    { key: 'acodePort', text: 'Acode Port', info: 'Puerto del servidor OpenCode en Acode (default 4130)', value: 4130, prompt: 'Acode Port', promptType: 'number' },
-    { key: 'termuxPort', text: 'Termux Port', info: 'Puerto del servidor OpenCode en Termux (default 4131)', value: 4131, prompt: 'Termux Port', promptType: 'number' },
-    { key: 'axsPort', text: 'AXS Port (Termux)', info: 'Puerto de AXS; se autodetecta desde 8767 y se guarda', value: 8767, prompt: 'AXS Port', promptType: 'number' },
-    { key: 'scale', text: 'Iframe Scale (%)', info: 'Escala de la interfaz web (70-150, default 100)', value: 100, prompt: 'Iframe Scale (%)', promptType: 'number' },
-    { key: 'hideHeaderLandscape', text: 'Hide header in landscape', checkbox: true }
-  ];
+  function loadStyles(baseUrl) {
+    STYLE_FILES.forEach((rel) => {
+      const href = `${baseUrl}${rel}`;
+      if (document.querySelector(`link[data-lp-opco="${href}"]`)) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.dataset.lpOpco = href;
+      document.head.appendChild(link);
+    });
+  }
 
   class LPOpenCodePlugin {
     constructor() {
-      this.baseUrl = '';
       this.config = null;
       this.server = null;
       this.ui = null;
-      this.started = false;
-      this.starting = false;
-      this.restarting = false;
-      this.restartPending = false;
-      this.styleEls = [];
+      this.booting = false;
     }
 
-    loadStyle(relPath) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = `${this.baseUrl}${relPath}`;
-      document.head.appendChild(link);
-      this.styleEls.push(link);
-      return link;
-    }
+    async init($page, cacheFile, cacheFileUrl) {
+      const baseUrl = this.baseUrl || '';
+      loadStyles(baseUrl);
 
-    loadScript(relPath) {
-      if (Array.isArray(relPath)) {
-        return relPath.reduce((p, path) => p.then(() => this.loadScript(path)), Promise.resolve());
+      for (const rel of MODULE_FILES) {
+        await loadScript(`${baseUrl}${rel}`);
       }
-      if (arguments.length > 1) {
-        return Array.from(arguments).reduce((p, path) => p.then(() => this.loadScript(path)), Promise.resolve());
-      }
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = `${this.baseUrl}${relPath}?v=${Date.now()}`;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error(`Failed to load script: ${relPath}`));
-        document.head.appendChild(s);
-      });
-    }
-
-    async init($page) {
-      ['container.css', 'spinner.css', 'errorDisplay.css', 'iframe.css'].forEach((f) => this.loadStyle(`styles/${f}`));
-      await this.loadScript(MODULE_FILES);
 
       const { ConfigManager, ServerManager, UIManager } = window.LPOpenCode;
-      this.config = new ConfigManager(PLUGIN_ID);
-      if (!localStorage.getItem('lp_opencode_installed')) { this.config.set('backend', 'acode'); localStorage.setItem('lp_opencode_installed', '1'); }
-      // Un arranque limpio (o ajustes heredados de otra versión con el mismo ID)
-      // nunca debe heredar Termux. Solo un cambio explícito en Ajustes lo habilita.
-      try {
-        const res = await fetch(`${this.baseUrl}plugin.json?t=${Date.now()}`);
-        const lm = res.headers.get('last-modified') || (await res.text());
-        if (this.config.get('installSignature') !== lm) {
-          this.config.set('installSignature', lm);
-          this.config.set('backendExplicitlySelected', false);
-          this.config.set('backend', 'acode');
-        }
-      } catch {}
-      const savedBackend = this.config.get('backend');
-      const backendChosenInSettings = this.config.get('backendExplicitlySelected') === true;
-      if (!backendChosenInSettings || (savedBackend !== 'acode' && savedBackend !== 'termux')) {
-        this.config.set('backend', 'acode');
-      }
+      this.config = new ConfigManager(plugin.id);
       this.server = new ServerManager(this.config);
       this.ui = new UIManager(this.config, {
-        onOpen: () => { if (!this.started && !this.starting && !this.restarting) this.bootServer(); },
+        onOpen: () => this.ensureRunning(),
         onStart: () => this.bootServer(),
         onRestart: () => this.restartServer(),
         onStop: () => this.stopServer(),
-        onReinstall: () => this.reinstall()
+        onReinstall: () => this.reinstallServer()
       });
-      this.ui.init($page, this.baseUrl);
+
+      this.ui.init($page, baseUrl);
+    }
+
+    async ensureRunning() {
+      if (this.booting) return;
+      const backend = this.server.getBackend();
+      const port = this.server.getPort(backend);
+      const healthy = await this.server.checkHealth(backend, port);
+      if (healthy) {
+        this.ui.showWebUI(this.server.getAuthenticatedUrl());
+        return;
+      }
+      await this.bootServer();
     }
 
     async bootServer() {
-      if (this.starting) return;
-      this.starting = true;
+      if (this.booting) return;
+      this.booting = true;
       try {
-        const isTermux = this.config.get('backend') === 'termux';
-        const backend = isTermux ? 'Termux (AXS)' : 'Acode';
-        this.ui.showSpinner(`Iniciando OpenCode (${backend})...`);
         await this.server.start((msg) => this.ui.showSpinner(msg));
-        this.started = true;
         this.ui.showWebUI(this.server.getAuthenticatedUrl());
       } catch (err) {
-        this.started = false;
-        const logs = this.server ? this.server.getLogsText() : '';
-        const msg = err?.message || String(err);
-        this.ui.showError('Error al iniciar OpenCode', logs ? `${msg}\n\n${logs}` : msg);
+        this.ui.showError(err?.message || 'Error iniciando OpenCode', this.server.getLogsText());
       } finally {
-        this.starting = false;
-        if (this.restartPending && !this.restarting) {
-          this.restartPending = false;
-          this.restartServer();
-        }
+        this.booting = false;
       }
     }
 
     async restartServer() {
-      if (this.restarting) {
-        this.restartPending = true;
-        return;
-      }
-      this.restarting = true;
+      if (this.booting) return;
+      this.booting = true;
       try {
-        do {
-          this.restartPending = false;
-          this.ui.showSpinner('Reiniciando servidor...');
-          try { await this.server.stop(); } catch {}
-          this.started = false;
-          this.starting = false;
-          await this.bootServer();
-        } while (this.restartPending);
+        this.ui.showSpinner('Reiniciando servidor OpenCode...');
+        await this.server.stop();
+        await this.server.start((msg) => this.ui.showSpinner(msg));
+        this.ui.showWebUI(this.server.getAuthenticatedUrl());
+      } catch (err) {
+        this.ui.showError(err?.message || 'Error reiniciando OpenCode', this.server.getLogsText());
       } finally {
-        this.restarting = false;
+        this.booting = false;
       }
     }
 
     async stopServer() {
-      this.ui.showSpinner('Deteniendo servidor...');
-      try { await this.server.stop(); } catch {}
-      this.started = false;
-      this.starting = false;
-      this.ui.showError('Servidor detenido', 'Usa Start Server en el menú para volver a iniciarlo.');
-    }
-
-    async reinstall() {
-      this.ui.showSpinner('Reinstalando OpenCode CLI...');
-      try { await this.server.stop(); } catch {}
-      this.started = false;
-      this.starting = false;
       try {
-        await this.server.reinstall((msg) => this.ui.showSpinner(msg));
-        await this.bootServer();
+        this.ui.showSpinner('Deteniendo OpenCode...');
+        await this.server.stop();
+        this.ui.showError('Servidor OpenCode detenido.', this.server.getLogsText());
       } catch (err) {
-        this.ui.showError('Error al reinstalar', err?.message || String(err));
+        this.ui.showError(err?.message || 'Error deteniendo OpenCode', this.server.getLogsText());
       }
     }
 
-    destroy() {
-      if (this.server) {
-        try { this.server.stop(); } catch {}
+    async reinstallServer() {
+      if (this.booting) return;
+      this.booting = true;
+      try {
+        this.ui.showSpinner('Reinstalando OpenCode...');
+        await this.server.stop();
+        await this.server.reinstall((msg) => this.ui.showSpinner(msg));
+        await this.server.start((msg) => this.ui.showSpinner(msg));
+        this.ui.showWebUI(this.server.getAuthenticatedUrl());
+      } catch (err) {
+        this.ui.showError(err?.message || 'Error reinstalando OpenCode', this.server.getLogsText());
+      } finally {
+        this.booting = false;
       }
-      if (this.ui) this.ui.destroy();
-      this.styleEls.forEach((el) => { try { el.remove(); } catch {} });
+    }
+
+    async destroy() {
+      try { if (this.server) await this.server.stop(); } catch {}
+      try { if (this.ui) this.ui.destroy(); } catch {}
+      document.querySelectorAll('[data-lp-opco]').forEach((el) => el.remove());
     }
   }
 
   if (window.acode) {
-    const plugin = new LPOpenCodePlugin();
+    const lpPlugin = new LPOpenCodePlugin();
+
     acode.setPluginInit(
-      PLUGIN_ID,
-      async (baseUrl, $page) => {
+      plugin.id,
+      async (baseUrl, $page, { cacheFileUrl, cacheFile }) => {
         if (!baseUrl.endsWith('/')) baseUrl += '/';
-        plugin.baseUrl = baseUrl;
-        await plugin.init($page);
+        lpPlugin.baseUrl = baseUrl;
+        await lpPlugin.init($page, cacheFile, cacheFileUrl);
       },
       {
-        list: SETTINGS,
-        cb: (key, value) => {
-          if (!plugin.config) return;
-          const previousBackend = key === 'backend' ? plugin.config.get('backend') : null;
-          plugin.config.set(key, value);
-          if (key === 'backend' && plugin.config.get('backend') !== previousBackend) {
-            plugin.config.set('backendExplicitlySelected', true);
+        list: () => {
+          const cfg = lpPlugin.config || new window.LPOpenCode.ConfigManager(plugin.id);
+          return cfg.getSettingsList();
+        },
+        cb: async (key, value) => {
+          if (!lpPlugin.config) return;
+          lpPlugin.config.set(key, value);
+          if (key === 'hideHeaderLandscape' || key === 'scale') {
+            lpPlugin.ui?.applyLayout?.();
           }
-          if (RESTART_KEYS.includes(key)) {
-            if (plugin.starting || plugin.restarting) plugin.restartPending = true;
-            else if (plugin.started) plugin.restartServer();
-          }
-          if (key === 'scale' && plugin.started && plugin.server && plugin.ui) {
-            plugin.ui.showWebUI(plugin.server.getAuthenticatedUrl());
+          if (key === 'backend' || key === 'acodePort' || key === 'termuxPort') {
+            await lpPlugin.restartServer();
           }
         }
       }
     );
-    acode.setPluginUnmount(PLUGIN_ID, () => {
-      try {
-        const s = window.acode && acode.require('settings');
-        if (s && s.value && s.value[PLUGIN_ID]) {
-          delete s.value[PLUGIN_ID];
-          if (typeof s.update === 'function') s.update(true);
-        }
-      } catch {}
-      plugin.destroy();
+
+    acode.setPluginUnmount(plugin.id, () => {
+      lpPlugin.destroy();
     });
   }
 })();
-

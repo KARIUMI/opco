@@ -65,7 +65,6 @@
       const base = this.getBaseUrl();
       const pass = this.password || this.config.get('serverPassword');
       if (!pass) return base;
-      // Same as v2: basic auth token in URL lets OpenCode web UI auto-login
       const raw = `opencode:${pass}`;
       const token = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       return `${base}/?auth_token=${token}`;
@@ -102,18 +101,23 @@
     }
 
     async stopAllKnownPorts() {
+      const currentBackend = this.getBackend();
       const acodePort = this.getPort('acode');
       const termuxPort = this.getPort('termux');
       const ports = [acodePort, termuxPort];
-      // Also stop the port that was actually running, even if settings changed first.
       if (this.lastStarted && this.lastStarted.port) ports.push(this.lastStarted.port);
       const unique = [...new Set(ports.filter(Boolean))];
 
-      // Stop BOTH backends on every known port. This is what prevents the old
-      // Termux process (:4131) from surviving when switching back to Acode (:4130).
+      const shouldStopTermux =
+        currentBackend === 'termux' ||
+        (this.lastStarted && this.lastStarted.backend === 'termux') ||
+        (await this.checkHealth('termux', termuxPort));
+
       for (const p of unique) {
         try { await this.acode.stop(p); } catch {}
-        try { await this.termux.stop(p); } catch {}
+        if (shouldStopTermux) {
+          try { await this.termux.stop(p); } catch {}
+        }
       }
       this.lastStarted = null;
     }
@@ -124,7 +128,14 @@
         const axsPort = await this.termux.discoverAxsPort(onProgress);
         if (!axsPort) throw new Error('AXS no encontrado. Abre Termux y ejecuta: axs');
         if (onProgress) onProgress('Reinstalando OpenCode en Termux...');
-        const cmd = 'npm install -g --force --allow-scripts=@opencode/cli @opencode/cli';
+        const cmd = [
+          'export DEBIAN_FRONTEND=noninteractive',
+          'if command -v pkg >/dev/null 2>&1 && dpkg -s opencode >/dev/null 2>&1; then',
+          '  pkg reinstall -y opencode && apt-get clean >/dev/null 2>&1 || true;',
+          'else',
+          '  npm install -g --force --allow-scripts=@opencode/cli @opencode/cli;',
+          'fi'
+        ].join(' ');
         const res = await this.termux.execCommand(axsPort, cmd, 180000);
         if (!res.ok) throw new Error(res.text || 'Falló reinstalación en Termux');
         return;
@@ -165,7 +176,6 @@
       this.appendLog('Servidores detenidos');
     }
 
-    // Allow changing ports cleanly; caller decides whether to restart.
     async changePort(backend, port, { restart = false, onProgress } = {}) {
       const b = backend || this.getBackend();
       const newPort = this.setPort(b, port);

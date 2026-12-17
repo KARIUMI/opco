@@ -1,10 +1,18 @@
-## 0.9.3
+# Changelog
 
-- Interfaz oscura real de borde a borde eliminando el margen blanco nativo de Acode.
-- Espaciado dinámico automático en el botón lateral **力** para evitar solapamientos con otros plugins.
-- Instalación desacoplada en segundo plano en Termux vía AXS con limpieza automática de caché (`apt-get clean`) y soporte para `apk update` en Acode.
-- Gestión segura de sockets PTY en rutas cortas (`$PREFIX/tmp`) y detención limpia de procesos `opencode` / `bun`.
+## 0.9.4
+- **Limpieza de repositorio:** Eliminados 9 archivos CSS heredados sin uso en `styles/` y actualizado `.gitignore`.
+- **Optimización de cambio de backend:** Evita escanear 26 puertos de AXS al arrancar en modo Acode cuando Termux/AXS no está activo.
+- **Reinstalación nativa en Termux:** Soporte para `pkg reinstall -y opencode` (entornos basados en `bun`) con fallback a `npm`.
+- **Seguridad en procesos:** Corregido patrón `[o]pencode` en `TermuxBackend.stop` y limpieza de directorios `oc_st_*`.
+- **UI y orientación:** Implementado `Hide header in landscape` dinámico y unificadas etiquetas del menú superior.
+- **Documentación:** Rediseño completo de `readme.md` con flujo actualizado de `axs` y `axs_pkill`.
+
+## 0.9.3
+- Interfaz oscura de borde a borde eliminando el margen blanco nativo de Acode.
+- Espaciado dinámico automático en el botón lateral `力 - opco`.
+- Instalación desacoplada en segundo plano en Termux vía AXS con limpieza de caché (`apt-get clean`).
+- Gestión de sockets PTY en rutas cortas (`$PREFIX/tmp`).
 
 ## 0.9.0
-
-- Instalación automática de **OpenCode** en **Termux** vía AXS cuando no está instalado previamente, con verificación de versión y detención limpia por puerto/PID.
+- Instalación automática de OpenCode en Termux vía AXS, verificación de versión y detención limpia por puerto/PID.

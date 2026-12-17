@@ -8,58 +8,7 @@
     }
 
     _httpRequest(url, method = 'GET', body = null, timeoutMs = 1500) {
-      const http = window.cordova?.plugin?.http;
-      if (http) {
-        return new Promise((resolve) => {
-          let done = false;
-          const finish = (v) => { if (!done) { done = true; resolve(v); } };
-          const timer = setTimeout(() => finish({ ok: false, status: 0, text: '', error: 'timeout' }), timeoutMs);
-          try {
-            const opts = { method, headers: {}, timeout: Math.max(1, timeoutMs / 1000) };
-            if (body !== null && body !== undefined) {
-              opts.serializer = 'json';
-              opts.data = typeof body === 'string' ? JSON.parse(body) : body;
-              opts.headers['Content-Type'] = 'application/json';
-            }
-            http.sendRequest(url, opts,
-              (res) => {
-                clearTimeout(timer);
-                const data = res?.data;
-                const text = typeof data === 'string' ? data : JSON.stringify(data || '');
-                finish({ ok: true, status: res?.status || 200, text, data });
-              },
-              (err) => {
-                clearTimeout(timer);
-                const st = typeof err?.status === 'number' ? err.status : 0;
-                const errText = typeof err?.error === 'string' ? err.error : JSON.stringify(err?.error || err || '');
-                finish({ ok: st > 0, status: st, text: errText, error: err });
-              }
-            );
-          } catch (e) {
-            clearTimeout(timer);
-            finish({ ok: false, status: 0, text: String(e?.message || e), error: e });
-          }
-        });
-      }
-
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = setTimeout(() => { try { ctrl && ctrl.abort(); } catch {} }, timeoutMs);
-      const opts = { method, signal: ctrl ? ctrl.signal : undefined };
-      if (body !== null && body !== undefined) {
-        opts.headers = { 'Content-Type': 'application/json' };
-        opts.body = typeof body === 'string' ? body : JSON.stringify(body);
-      }
-      return fetch(url, opts)
-        .then(async (r) => {
-          clearTimeout(timer);
-          let text = '';
-          try { text = await r.text(); } catch {}
-          return { ok: r.status > 0, status: r.status, text };
-        })
-        .catch((e) => {
-          clearTimeout(timer);
-          return { ok: false, status: 0, text: String(e?.message || e), error: e };
-        });
+      return window.LPOpenCode.httpProbe(url, method, body, timeoutMs);
     }
 
     async isAxsPort(port) {
@@ -131,7 +80,7 @@
       const scriptContent = [
         '#!/data/data/com.termux/files/usr/bin/bash',
         'export DEBIAN_FRONTEND=noninteractive',
-        'echo "[1/3] Actualizando paquetes..."',
+        'echo "[1/3] Actualizando repositorios de Termux..."',
         'pkg update -y -o Dpkg::Options::="--force-confold" >/dev/null 2>&1 || true',
         'echo "[2/3] Instalando OpenCode..."',
         '(pkg install -y opencode || (pkg install -y nodejs git && npm install -g --no-audit --no-fund --allow-scripts=@opencode/cli @opencode/cli))',
@@ -180,11 +129,12 @@
 
       const pidFile = `$PREFIX/tmp/opencode_${p}.pid`;
       const sockDir = `$PREFIX/tmp/oc_pty_${p}`;
+      const stateDir = `$PREFIX/tmp/oc_st_${p}`;
       const cmd = [
         `if [ -f "${pidFile}" ]; then PID=$(cat "${pidFile}"); grep -qaE "opencode|bun" "/proc/$PID/cmdline" 2>/dev/null && kill -9 "$PID" 2>/dev/null || true; fi`,
         `rm -f "${pidFile}"`,
-        `pkill -9 -f "opencode.*serve.*--port ${p}" 2>/dev/null || true`,
-        `rm -rf "${sockDir}"`
+        `pkill -9 -f "[o]pencode.*serve.*--port ${p}" 2>/dev/null || true`,
+        `rm -rf "${sockDir}" "${stateDir}"`
       ].join('; ');
       await this.execCommand(axsPort, cmd, 8000);
     }

@@ -40,8 +40,9 @@
       await this.exec('mkdir -p "$HOME/.local/state/opencode/pty"').catch(() => {});
       await new Promise((r) => setTimeout(r, 350));
 
-      const cmd = `env OPENCODE_SERVER_PASSWORD=${password} opencode serve --port ${p} --hostname ${this.server.host} --cors https://localhost`;
-      if (onProgress) onProgress(`Iniciando OpenCode en Acode...`);
+      const safePassword = String(password || '').replace(/'/g, "'\\''");
+      const cmd = `env OPENCODE_SERVER_PASSWORD='${safePassword}' opencode serve --port ${p} --hostname ${this.server.host} --cors https://localhost`;
+      if (onProgress) onProgress('Iniciando OpenCode en Acode...');
 
       this.bgUuid = await Executor.BackgroundExecutor.start(
         cmd,
@@ -57,4 +58,3 @@
 
   window.LPOpenCode.AcodeBackend = AcodeBackend;
 })();
-

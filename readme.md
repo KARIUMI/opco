@@ -1,133 +1,173 @@
+<div align="center">
+
+<img src="./icon.png" alt="力 - opco logo" width="112" />
+
 # 力 - opco
 
-> **⚠️ Importante:** Para usar el modo **Termux (AXS)** debes tener **AXS** activo en Termux (`axs`); si OpenCode aún no está instalado en Termux, el plugin lo instalará automáticamente al conectar. Si prefieres no usar Termux, puedes trabajar directamente en el modo **Acode Terminal** integrado sin dependencias externas.
+**Interfaz web completa de [OpenCode](https://opencode.ai) integrada de forma nativa dentro de Acode para Android, con alternancia instantánea entre Acode Terminal y Termux (AXS).**
 
-**力 - opco** es un plugin para **Acode** desarrollado por **Kariumi** que integra la interfaz web completa de **OpenCode** directamente dentro de tu editor en Android, permitiéndote alternar de forma limpia y automática entre la terminal interna de **Acode** y tu entorno nativo de **Termux**.
+[![Release](https://img.shields.io/github/v/release/KARIUMI/opco?style=for-the-badge&color=7c3aed&label=Release)](https://github.com/KARIUMI/opco/releases)
+[![Acode Plugin](https://img.shields.io/badge/Acode-v290%2B-2563eb?style=for-the-badge&logo=android&logoColor=white)](https://acode.app)
+[![Termux AXS](https://img.shields.io/badge/Termux-AXS%20Bridge-10b981?style=for-the-badge&logo=gnubash&logoColor=white)](#2-termux-axs)
+[![License](https://img.shields.io/github/license/KARIUMI/opco?style=for-the-badge&color=475569)](./LICENSE)
 
----
+[Instalación](#-instalación) · [Modos de Ejecución](#-modos-de-ejecución) · [Wrapper AXS](#-entorno-temporal-persistente-axs--axs_pkill) · [Arquitectura](#-arquitectura-y-estructura) · [Changelog](./changelogs.md)
 
-## Características Principales
-
-- **Integración nativa en Acode:** Acceso directo desde el botón lateral flotante **`力`** con interfaz oscura de borde a borde.
-- **Doble entorno de ejecución:** Alterna al instante entre **Acode Terminal** y **Termux (AXS)** desde los ajustes del plugin sin procesos colgados.
-- **Autoinstalación automática:** Descarga e instala OpenCode automáticamente tanto en **Acode Terminal** como en **Termux (AXS)** si aún no está instalado.
-- **Terminal Web funcional en Termux:** Soporte completo para sesiones PTY en Termux sin errores de socket.
-- **Autodetección de AXS:** Detecta automáticamente el puerto activo de AXS en Termux y lo guarda en la configuración.
-- **Inicio directo sin login manual:** Autenticación automática contra el servidor local de OpenCode (`127.0.0.1`).
+</div>
 
 ---
 
-## Modos de Ejecución y Uso
+> [!IMPORTANT]
+> **Dos motores independientes, cero conflictos de puertos:**
+> - **Acode Terminal (por defecto):** Funciona al instante dentro de Acode sin aplicaciones externas (`127.0.0.1:4130`).
+> - **Termux (AXS):** Conecta con tu entorno real de Termux mediante el puente `axs` (`127.0.0.1:8767` → OpenCode en `:4131`), dándote acceso completo a `bun`, `git`, `rish` y tus repositorios locales.
 
-### 1. Acode Terminal (Por defecto)
-- Ejecuta OpenCode dentro del entorno interno de Acode.
-- Ideal para empezar a trabajar al instante sin abrir aplicaciones externas.
+## 🧭 Navegación Rápida
 
-### 2. Termux (AXS)
-- Conecta con tu entorno real de Termux mediante **AXS**, dándote acceso directo a todos tus paquetes, repositorios Git y proyectos del teléfono (`/sdcard/...` o `~`).
-- **Cómo activarlo:**
-  1. Abre **Termux**, asegúrate de tener `axs` instalado y ejecuta `axs` para levantar el puente local (puerto `8767`).
-  2. En **Acode**, entra a **Ajustes → Plugins → 力 - opco** (icono de engranaje) y cambia **Terminal / Entorno** a **`Termux (AXS)`**.
-  3. Pulsa el botón **`力`**: el plugin detectará el puerto de AXS automáticamente, instalará OpenCode automáticamente si falta (el primer arranque tarda unos minutos mientras descarga paquetes) y abrirá la interfaz directa.
+| Sección | Descripción |
+| :--- | :--- |
+| [Características](#-características-principales) | Capacidades principales, autenticación automática y diseño UI |
+| [Modos de Ejecución](#-modos-de-ejecución) | Comparativa entre Acode Terminal y Termux (AXS) |
+| [Wrapper AXS y `axs_pkill`](#-entorno-temporal-persistente-axs--axs_pkill) | Sesión aislada en Termux con reconexión limpia y purga bajo demanda |
+| [Instalación](#-instalación) | Instalación remota por URL directa o importación local desde ZIP |
+| [Configuración](#️-configuración) | Puertos, escala del visor web y modo pantalla completa horizontal |
+| [Arquitectura](#-arquitectura-y-estructura) | Flujo de comunicación y árbol limpio del proyecto |
+
+---
+
+## ✨ Características Principales
+
+- **Interfaz oscura de borde a borde:** Integrada en Acode mediante el botón flotante **`力 - opco`** con ajuste dinámico de separación respecto a otros botones laterales (`MutationObserver` + `requestAnimationFrame`).
+- **Doble entorno sin procesos huérfanos:** Al alternar entre **Acode Terminal** y **Termux (AXS)**, el gestor detiene los puertos activos del entorno anterior antes de levantar el nuevo.
+- **Autoinstalación inteligente:** Detecta e instala OpenCode automáticamente si falta en el entorno seleccionado (`apk` + `npm` en Acode; `pkg` / `bun` en Termux).
+- **Terminal Web PTY funcional en Android:** Aísla `XDG_RUNTIME_DIR` y `OPENCODE_PTY_SOCKET_DIR` en rutas cortas (`$PREFIX/tmp/oc_pty_<p>`) para evitar el límite de 108 bytes de sockets Unix en Android.
+- **Bypass CORS y autodetección de AXS:** Escanea automáticamente el puerto activo de AXS desde `:8767` usando `cordova.plugin.http` y autentica la sesión web vía `?auth_token=` sin login manual.
+- **Modo horizontal inmersivo:** Oculta automáticamente la barra superior al rotar el teléfono (`Hide header in landscape`) expandiendo el área útil al `100vh`.
+
+---
+
+## ⚡ Modos de Ejecución
+
+| Característica | 1. Acode Terminal (Por defecto) | 2. Termux (via AXS) |
+| :--- | :--- | :--- |
+| **Puerto OpenCode** | `127.0.0.1:4130` | `127.0.0.1:4131` |
+| **Runtime** | Node.js + npm (Alpine proot interno) | Bun nativo (`pkg install opencode`) |
+| **Dependencias externas** | Ninguna | Termux + puente `axs` activo |
+| **Acceso a herramientas** | Entorno aislado de Acode (`/public`) | Git configurado, `rish` (Shizuku), SDKs y `/sdcard` |
+| **Ideal para** | Edición rápida sin salir de Acode | Proyectos completos, Git push y flujos avanzados |
 
 ### Menú de Control (`⋮`)
-Desde el botón de tres puntos en la barra superior del plugin puedes:
-- **Restart OpenCode:** Reinicia el servidor local activo sin perder tus sesiones.
-- **Stop OpenCode:** Detiene el servidor local del entorno activo y libera su puerto.
-- **Reinstall OpenCode:** Fuerza una reinstalación limpia de OpenCode en el entorno seleccionado.
+Desde el menú superior derecho dentro de **力 - opco** puedes gestionar el ciclo de vida del servidor activo:
+- **Start OpenCode:** Inicia el servidor en el entorno configurado.
+- **Restart OpenCode:** Reinicia el proceso local liberando sockets previos.
+- **Stop OpenCode:** Detiene el servidor y libera su puerto.
+- **Reinstall OpenCode:** Reinstala OpenCode limpiamente (`pkg reinstall` en Termux o `npm install -g --force` en Acode).
 
 ---
 
-## 💡 Recomendaciones para un Arranque Rápido
+## 🧹 Entorno Temporal Persistente (`axs` + `axs_pkill`)
 
-- **Sobre la descarga de OpenCode:** Si ya tienes `opencode` instalado previamente en **Acode Terminal** o en **Termux**, el plugin abrirá la interfaz en segundos. Si es una instalación limpia desde cero, el primer arranque descargará e instalará las dependencias automáticamente (mantén la app abierta durante unos minutos hasta que termine).
-- **Cómo levantar AXS en Termux sin fallos:**
-  1. Abre **Termux** y asegúrate de tener instalado el puente **AXS** (`axs`).
-  2. Ejecuta `axs` y deja la sesión abierta en segundo plano (sin cerrar Termux).
-  3. Evita ejecutar otros servidores ocupando el puerto `8767`; el plugin detectará el puerto activo automáticamente.
-  4. El plugin gestiona los sockets PTY en rutas cortas (`$PREFIX/tmp`), evitando errores de longitud en Android incluso dentro de entornos temporales aislados.
+Para ejecutar **AXS** en un espacio aislado (`$HOME/sesion_tmp`) que conserve tu sesión si pulsas `Ctrl + C` o minimizas Termux, y que solo elimine los archivos temporales cuando tú lo decidas:
 
-### 🧹 Wrapper recomendado para AXS (Entorno Temporal Limpio)
-
-Si deseas ejecutar **AXS** en un entorno aislado que limpie cachés, procesos `opencode`/`bun` y archivos temporales de `$PREFIX/tmp` automáticamente al cerrar (`Ctrl + C`), puedes usar este wrapper en `$PREFIX/bin/axs`:
+1. **`axs` (Levantar / Reconectar):** Crea `$HOME/sesion_tmp/{trabajo,sistema}`, enlaza tu `.gitconfig` global para mantener tu cuenta de GitHub activa sin duplicar credenciales y sincroniza `$HOME/mecanismo/skills`. Al salir con `Ctrl + C`, **solo desconecta `axs-real`** sin borrar la sesión.
+2. **`axs_pkill` (Purga total bajo demanda):** Detiene `axs-real` y cualquier proceso `opencode`/`bun` activo, libera `termux-wake-unlock` y elimina por completo `$HOME/sesion_tmp` y los sockets en `$PREFIX/tmp`.
 
 ```bash
+# Crear comando de purga total: $PREFIX/bin/axs_pkill
+cat << 'EOF' > "$PREFIX/bin/axs_pkill"
 #!/data/data/com.termux/files/usr/bin/bash
-BASE="$HOME/sesion_tmp"
-mkdir -p "$BASE/trabajo" "$BASE/sistema"
-echo "cd $BASE/trabajo" > "$BASE/sistema/.profile"
+REAL_HOME="/data/data/com.termux/files/home"
+REAL_PREFIX="/data/data/com.termux/files/usr"
 
-termux-wake-lock 2>/dev/null || true
-trap 'termux-wake-unlock 2>/dev/null || true; pkill -9 -f "opencode/index.js|opencode-pty" 2>/dev/null || true; rm -rf "$BASE" "$PREFIX/tmp/opencode"* "$PREFIX/tmp/oc_pty_"* "$PREFIX/tmp/oc_st_"*' EXIT INT TERM
-
-cd "$BASE/trabajo" && HOME="$BASE/sistema" TMPDIR="$BASE/sistema" "$PREFIX/bin/axs-real" "$@"
+termux-wake-unlock 2>/dev/null || true
+pkill -9 -f "[a]xs-real" 2>/dev/null || true
+pkill -9 -f "[o]pencode/index.js|[o]pencode-pty|[o]pencode.*serve" 2>/dev/null || true
+rm -rf "$REAL_HOME/sesion_tmp" "$REAL_PREFIX/tmp/opencode"* "$REAL_PREFIX/tmp/oc_pty_"* "$REAL_PREFIX/tmp/oc_st_"* "$REAL_PREFIX/tmp/opco_install"*
+echo "AXS detenido y entorno temporal eliminado."
+EOF
+chmod 700 "$PREFIX/bin/axs_pkill"
 ```
 
-## Instalación
+> [!TIP]
+> Si deseas añadir skills personalizadas a OpenCode en cada sesión temporal de Termux, colócalas dentro de `~/mecanismo/skills/` y el wrapper `axs` las copiará automáticamente al arrancar.
+
+---
+
+## 📦 Instalación
 
 ### Opción 1: Instalación Remota desde GitHub (Recomendada)
-1. Abre **Acode** y ve a **Ajustes → Plugins → `+` → `REMOTE`**.
-2. Pega el siguiente enlace:
-   `https://github.com/KARIUMI/opco/releases/download/v0.9.3/opco-v0.9.3.zip`
-3. Pulsa el botón lateral **`力`** para iniciar.
+1. Abre **Acode** y dirígete a **Ajustes → Plugins → `+` → `REMOTE`**.
+2. Pega el enlace directo de la última versión:
+   ```text
+   https://github.com/KARIUMI/opco/releases/download/v0.9.4/opco-v0.9.4.zip
+   ```
+3. Pulsa el botón lateral **`力 - opco`** para iniciar.
 
 ### Opción 2: Instalación Local desde ZIP
-1. Descarga el archivo `.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
-2. En **Acode**, ve a **Ajustes → Plugins → `+` → `LOCAL`** y selecciona el archivo descargado.
+1. Descarga `opco-v0.9.4.zip` desde la sección [Releases](https://github.com/KARIUMI/opco/releases).
+2. En **Acode**, entra a **Ajustes → Plugins → `+` → `LOCAL`** y selecciona el archivo `.zip`.
 
 ---
 
-## Configuración
+## ⚙️ Configuración
 
-Desde el icono de engranaje del plugin en **Ajustes → Plugins → 力 - opco** puedes ajustar:
+En **Ajustes → Plugins → 力 - opco** (icono de engranaje):
 
-- **Terminal / Entorno:** Elige entre `Acode Terminal` o `Termux (AXS)`.
-- **Acode Port / Termux Port / AXS Port:** Puertos locales de conexión (`1` – `65535`).
-- **Iframe Scale (%):** Escala visual de la interfaz (`70%` – `150%`).
-- **Hide header in landscape:** Oculta la barra superior en modo horizontal para ganar espacio.
+| Ajuste | Valor por defecto | Descripción |
+| :--- | :---: | :--- |
+| **Terminal / Entorno** | `acode` | Alterna entre `Acode Terminal (:4130)` y `Termux via AXS (:4131)` |
+| **Acode Port** | `4130` | Puerto local de OpenCode dentro de Acode |
+| **Termux Port** | `4131` | Puerto local de OpenCode dentro de Termux |
+| **AXS Port (Termux)** | `8767` | Puerto base del puente AXS (autodetectado y guardado) |
+| **Iframe Scale (%)** | `100` | Escala de zoom de la interfaz web (`70` – `150`) |
+| **Hide header in landscape** | `true` | Oculta la barra superior en modo horizontal para pantalla completa |
 
 ---
 
-## Estructura del Proyecto
+## 🏗️ Arquitectura y Estructura
 
 ```text
-力 - opco/
-├── main.js                      # Punto de entrada y ciclo de vida del plugin
-├── plugin.json                  # Manifiesto y metadatos para Acode
-├── icon.png                     # Icono oficial del plugin
+Acode WebView (力 - opco)
+ ├── Modo Acode  ──► Executor.BackgroundExecutor ──► opencode serve (:4130)
+ └── Modo Termux ──► HTTP Probe (:8767/terminals) ─► POST /execute-command ─► opencode serve (:4131)
+```
+
+```text
+opco/
+├── main.js                      # Ciclo de vida del plugin y carga de módulos/estilos
+├── plugin.json                  # Manifiesto oficial para Acode (v0.9.4)
+├── icon.png                     # Icono del plugin
 ├── readme.md                    # Documentación principal
-├── changelogs.md                # Historial de versiones
+├── changelogs.md                # Historial de cambios
 ├── LICENSE                      # Licencia MIT
 ├── modules/
 │   ├── acode/
 │   │   └── backend.js           # Gestión e instalación en Acode Terminal
 │   ├── termux/
-│   │   └── backend.js           # Conexión AXS, autodetección y PTY en Termux
+│   │   └── backend.js           # Autodetección AXS, instalación en background y PTY
 │   ├── config/
-│   │   └── index.js             # Configuración persistente y puertos
+│   │   └── index.js             # Persistencia de ajustes y puertos
 │   ├── core/
-│   │   ├── http-probe.js        # Verificación HTTP y puertos locales
-│   │   └── server-manager.js    # Orquestador de servidores y autenticación
+│   │   ├── http-probe.js        # Cliente HTTP nativo (cordova.plugin.http + fetch)
+│   │   └── server-manager.js    # Orquestador de procesos, healthchecks y auth_token
 │   └── ui/
-│       ├── index.js             # Interfaz oscura, spinner y visor web
-│       └── side-button.js       # Botón lateral flotante (力)
+│       ├── index.js             # Contenedor oscuro, menú, orientación y visor iframe
+│       └── side-button.js       # Botón lateral flotante con espaciado automático
 └── styles/
-    ├── base.css                 # Variables y tema oscuro base
-    ├── headerBar.css            # Barra superior del contenedor
-    ├── iframe.css               # Estilos del visor embebido
-    └── tui.css                  # Estilos de controles y ajustes
+    ├── base.css                 # Variables globales y reset oscuro
+    ├── container.css            # Contenedor principal
+    ├── headerBar.css            # Barra superior del plugin
+    ├── iframe.css               # Estilos del visor web embebido
+    ├── spinner.css              # Indicador de carga
+    └── errorDisplay.css         # Vista de errores y logs de diagnóstico
 ```
 
 ---
 
-## Repositorio
+<div align="center">
 
-- **GitHub:** <https://github.com/KARIUMI/opco>
+## 📄 Licencia
 
----
+Distribuido bajo la licencia **[MIT](./LICENSE)**. Desarrollado por **[KARIUMI](https://github.com/KARIUMI)**.
 
-## Licencia
-
-[MIT](./LICENSE)
-
-Gracias por usar **力 - opco**
+</div>
